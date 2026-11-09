@@ -43,7 +43,6 @@ export const caseStudies: Record<string, CaseStudyContent> = {
     slug: 'heatmap-survey-comparisons',
     stageId: 'heatmap-comparisons',
     uiAbove: true,
-    footnote: 'Detailed case study to be presented during interview process',
     projectName: 'Heatmap Survey Comparisons',
     headline:
       'Comparisons across surveys help customers understand how results change over time, across teams, and against benchmarks in a single view',
@@ -77,13 +76,49 @@ The Heatmap is the most used report, and over the 12 months preceding this work,
       },
     ],
   },
+  'insights-explorer': {
+    slug: 'insights-explorer',
+    stageId: 'insights-explorer',
+    uiAbove: true,
+    projectName: 'Insights Explorer',
+    headline:
+      'Bringing demographic insights into the Heatmap so customers can see what is happening across the organisation, and why',
+    meta: 'Culture Amp, 2026',
+    body: '',
+    decisionStories: [
+      {
+        id: 'customer-problem',
+        title: 'Customer problem',
+        story: `Customers use the Heatmap to identify areas of opportunity across the organisation, but understanding the reasons behind them requires navigating multiple reports.
+
+They need to look across:
+• Trend of scores over time
+• Neutral and unfavorable scores
+• The intersection of demographics driving the results
+• Comments to understand the why`,
+      },
+      {
+        id: 'strategic-alignment',
+        title: 'Strategic alignment',
+        story: `The work supported two strategic priorities;
+
+Deliver new, unique and valued workforce insights: providing customers with the insights and data they need to drive decision making and action.
+
+Improve the admin experience for enterprises: a first step towards providing customers with contextual insight.
+
+Success metrics:
+• Increase Heatmap CSAT from a baseline of 47%
+• Percentage of users who view the drawer (activation)
+• Average number of views of the drawer (adoption)`,
+      },
+    ],
+  },
   'performance-culture-quadrant': {
     slug: 'performance-culture-quadrant',
     stageId: 'culture-quadrant',
     unstaged: true,
     uiAbove: true,
     meta: 'Culture Amp, 2026',
-    footnote: 'Detailed case study to be presented during interview process',
     projectName: 'Performance Culture Quadrant',
     headline:
       'Connecting engagement and performance confidence to help organisations understand their culture and identify the path to Peak Performance',

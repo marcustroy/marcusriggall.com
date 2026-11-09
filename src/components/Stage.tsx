@@ -7,6 +7,7 @@ export const STAGE_TINTS: Record<string, string> = {
   'heatmap-comparisons': 'var(--tint-heatmap-comparisons)',
   'culture-quadrant': 'var(--tint-culture-quadrant)',
   'sensitive-comments': 'var(--tint-sensitive-comments)',
+  'insights-explorer': 'var(--tint-insights-explorer)',
   prototyping: 'var(--tint-prototyping)',
 };
 

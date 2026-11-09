@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import HeatmapPanel from '../vignettes/heatmap-comparisons/HeatmapPanel';
 import PcqPanel from '../vignettes/pcq/PcqPanel';
 import SandboxPanel from '../vignettes/prototyping/SandboxPanel';
+import InsightsExplorerPanel from '../vignettes/insights-explorer/InsightsExplorerPanel';
 import SensitiveCommentsPanel from '../vignettes/sensitive-comments/SensitiveCommentsPanel';
 
 export function WorkPanel({ id, showcase = false }: { id: string; showcase?: boolean }) {
@@ -11,6 +12,7 @@ export function WorkPanel({ id, showcase = false }: { id: string; showcase?: boo
     <>
       {id === 'heatmap-comparisons' && <HeatmapPanel />}
       {id === 'culture-quadrant' && <PcqPanel showcase={showcase} />}
+      {id === 'insights-explorer' && <InsightsExplorerPanel />}
       {id === 'sensitive-comments' && <SensitiveCommentsPanel />}
       {id === 'prototyping' && <SandboxPanel activeStory={null} />}
     </>

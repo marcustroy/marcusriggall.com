@@ -43,7 +43,6 @@ export default function HeroContent() {
             {introContent.role}
           </motion.span>}
 
-          <span className="type-small">Designed & built in Melbourne, Australia</span>
         </div>
         </div>
 

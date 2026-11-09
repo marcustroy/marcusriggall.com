@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SiteHeaderBar from './SiteHeaderBar';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { trackExternalLinkClicked } from '@/lib/analytics';
 
 // The sticky bar is 56px tall (h-14).
 const HEADER_HEIGHT = 56;
@@ -81,12 +80,7 @@ export default function Header({ targetId = 'hero', rootMargin = '0px', homeHref
             ease: [0.25, 0.1, 0.25, 1],
           }}
         >
-          <SiteHeaderBar
-            onHome
-            homeHref={homeHref}
-            onLinkedInClick={() => trackExternalLinkClicked('header-linkedin', 'https://www.linkedin.com/in/marcusriggall')}
-            onGitHubClick={() => trackExternalLinkClicked('header-github', 'https://github.com/marcustroy')}
-          />
+          <SiteHeaderBar onHome homeHref={homeHref} showLinks={false} />
         </motion.header>
       )}
     </AnimatePresence>

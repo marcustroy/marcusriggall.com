@@ -18,7 +18,7 @@
   --neutral-50: #FAFAFA;
 
   /* Semantic colors */
-  --background: #F9F9F9; /* Kaizen gray-100 */
+  --background: #FFFFFF;
   --background-elevated: #FFFFFF;
   --background-subtle: #F4F4F5;
   --foreground: var(--neutral-900);
@@ -64,10 +64,12 @@
   --tint-sensitive-comments: #FDEEDC;
   --tint-prototyping: #E8E9EE;
   --tint-design-sandbox: #F1EBFE;
+  --tint-insights-explorer: #E6F6FF; /* Kaizen blue-100 */
   --accent-heatmap-comparisons: #C93B55;
   --accent-culture-quadrant: #2A9D96;
   --accent-sensitive-comments: #D9741A;
   --accent-prototyping: #8B5CF6;
+  --accent-insights-explorer: #0168B3; /* Kaizen blue-500 */
 
   --stepper-bg: #FFFFFF;
 
@@ -117,10 +119,12 @@
   --tint-sensitive-comments: #2B1D10;
   --tint-prototyping: #1C1D24;
   --tint-design-sandbox: #231C35;
+  --tint-insights-explorer: #171B2E;
   --accent-heatmap-comparisons: #F0647E;
   --accent-culture-quadrant: #4CC3BB;
   --accent-sensitive-comments: #F2A25C;
   --accent-prototyping: #A98BFA;
+  --accent-insights-explorer: #8FA0F5;
 
   --stepper-bg: #0E5753; /* the PCQ quadrant label teal */
 

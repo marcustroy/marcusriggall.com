@@ -1,0 +1,189 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import SiteHeaderBar from '@/components/SiteHeaderBar'
+import { useReducedMotion } from '@/lib/useReducedMotion'
+import { decks } from './decks'
+
+const CANVAS_W = 1280
+const CANVAS_H = 720
+
+const CARD_SHADOW =
+  'shadow-[0_1px_2px_rgba(0,0,0,0.05),0_8px_16px_-8px_rgba(0,0,0,0.08),0_32px_64px_-24px_rgba(0,0,0,0.22)]'
+
+const arrowButton =
+  'flex h-9 w-9 items-center justify-center rounded-lg text-primary transition-colors duration-200 hover:bg-hover-tint disabled:opacity-30 disabled:hover:bg-transparent'
+
+export default function SlideDeck({ deck: deckSlug }: { deck: string }) {
+  const deck = decks[deckSlug]
+  const { slides, tint } = deck
+  const reducedMotion = useReducedMotion()
+  const [index, setIndex] = useState(0)
+  const [scale, setScale] = useState(1)
+  const frame = useRef<HTMLDivElement>(null)
+  const last = slides.length - 1
+  const hasNotes = slides.some((s) => s.notes.length > 0)
+
+  // The slide number lives in the URL hash (#4), so a slide can be linked to.
+  useEffect(() => {
+    const fromHash = () => {
+      const n = Number.parseInt(window.location.hash.slice(1), 10)
+      if (n >= 1 && n <= slides.length) setIndex(n - 1)
+    }
+    fromHash()
+    window.addEventListener('hashchange', fromHash)
+    return () => window.removeEventListener('hashchange', fromHash)
+  }, [slides.length])
+
+  const go = useCallback(
+    (next: number) => {
+      const clamped = Math.max(0, Math.min(last, next))
+      setIndex(clamped)
+      window.history.replaceState(null, '', `#${clamped + 1}`)
+    },
+    [last],
+  )
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') go(index + 1)
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(index - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [go, index])
+
+  // The 1280 x 720 canvas scales to whatever width the frame has.
+  useEffect(() => {
+    const el = frame.current
+    if (!el) return
+    const update = () => setScale(el.clientWidth / CANVAS_W)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const slide = slides[index]
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-background">
+      <div style={{ backgroundColor: tint }}>
+        <header className="px-6 lg:px-10 2xl:px-16">
+          <SiteHeaderBar onTint />
+        </header>
+        <section className="px-6 pb-8 pt-8 lg:px-10 lg:pb-10 2xl:px-16">
+          <div className="mx-auto max-w-[1200px]">
+            <nav aria-label="Breadcrumb" className="mb-8 lg:mb-10">
+              <ol className="type-small flex items-center gap-2">
+                <li>
+                  <Link href="/" className="text-secondary transition-colors hover:text-primary">
+                    Home
+                  </Link>
+                </li>
+                <li aria-hidden="true" className="text-secondary">
+                  /
+                </li>
+                <li>
+                  <Link href={`/${deck.slug}`} className="text-secondary transition-colors hover:text-primary">
+                    {deck.projectName}
+                  </Link>
+                </li>
+                <li aria-hidden="true" className="text-secondary">
+                  /
+                </li>
+                <li aria-current="page" className="text-primary">
+                  Case study
+                </li>
+              </ol>
+            </nav>
+
+            <div
+              ref={frame}
+              className={`relative w-full overflow-hidden rounded-2xl bg-background-elevated ${CARD_SHADOW}`}
+              style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${slide.label}, slide ${index + 1} of ${slides.length}`}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={slide.id}
+                  className="absolute left-0 top-0 origin-top-left"
+                  style={{ width: CANVAS_W, height: CANVAS_H, transform: `scale(${scale})` }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                >
+                  {slide.render()}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between">
+              <div className="flex items-center gap-1">
+                <button type="button" className={arrowButton} onClick={() => go(index - 1)} disabled={index === 0} aria-label="Previous slide">
+                  <ChevronLeft size={18} />
+                </button>
+                <button type="button" className={arrowButton} onClick={() => go(index + 1)} disabled={index === last} aria-label="Next slide">
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5" role="tablist" aria-label="Slides">
+                {slides.map((s, i) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === index}
+                    aria-label={`Slide ${i + 1}: ${s.label}`}
+                    title={s.label}
+                    onClick={() => go(i)}
+                    className="group flex h-6 items-center px-0.5"
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-all duration-200 ${i === index ? 'w-6 bg-primary' : 'w-1.5 bg-primary opacity-25 group-hover:opacity-50'}`}
+                    />
+                  </button>
+                ))}
+              </div>
+              <div className="type-small tabular-nums">
+                {index + 1} / {slides.length}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {hasNotes && (
+      <section className="px-6 pb-16 pt-12 lg:px-10 lg:pb-24 lg:pt-16 2xl:px-16">
+        <div className="mx-auto max-w-[1200px]">
+          <div className="max-w-[760px]">
+            <h2 className="type-label">Presenter notes · {slide.label}</h2>
+            {slide.notes.length ? (
+              <div className="mt-4">
+                {slide.notes.map((line, i) =>
+                  line ? (
+                    <p key={i} className="type-body text-primary">
+                      {line}
+                    </p>
+                  ) : (
+                    <div key={i} className="h-4" />
+                  ),
+                )}
+              </div>
+            ) : (
+              <p className="type-body mt-4 text-secondary">No notes for this slide.</p>
+            )}
+          </div>
+        </div>
+      </section>
+      )}
+    </div>
+  )
+}

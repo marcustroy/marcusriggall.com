@@ -29,6 +29,12 @@ const base: Omit<Project, 'tint' | 'accent' | 'period'>[] = [
     href: '/heatmap-survey-comparisons',
   },
   {
+    id: 'insights-explorer',
+    title: 'Insights Explorer',
+    description: 'Bringing demographic insights into the Heatmap so customers can see what is happening across the organisation, and why',
+    href: '/insights-explorer',
+  },
+  {
     id: 'prototyping',
     title: 'Design Sandbox',
     description: 'Part of the small team of designers who maintained and improved an internal repository to make AI prototyping faster and easier for designers and product managers',
@@ -44,6 +50,7 @@ const base: Omit<Project, 'tint' | 'accent' | 'period'>[] = [
 
 const extras: Record<string, { accent: string; titleColor?: string; period: string }> = {
   'culture-quadrant': { accent: 'var(--accent-culture-quadrant)', period: 'Culture Amp, 2026' },
+  'insights-explorer': { accent: 'var(--accent-insights-explorer)', period: 'Culture Amp, 2026' },
   // Kaizen red-400, made more vibrant
   'heatmap-comparisons': { accent: 'var(--accent-heatmap-comparisons)', titleColor: '#EB5468', period: 'Culture Amp, 2025' },
   prototyping: { accent: 'var(--accent-prototyping)', period: 'Culture Amp, 2025-2026' },
