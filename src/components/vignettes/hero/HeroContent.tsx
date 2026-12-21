@@ -5,12 +5,7 @@ import { heroContent, introContent } from './content';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { timing, timingReduced } from '@/lib/animations';
 import MrMonogram from '@/components/work/MrMonogram';
-import { LinkedInIcon, GitHubIcon, ResumeButton, RESUME_URL, iconButtonClass } from '@/components/SiteHeaderBar';
-import { trackExternalLinkClicked } from '@/lib/analytics';
 import ThemeToggle from '@/components/ThemeToggle';
-
-const LINKEDIN_URL = 'https://www.linkedin.com/in/marcusriggall';
-const GITHUB_URL = 'https://github.com/marcustroy';
 
 export default function HeroContent() {
   const reducedMotion = useReducedMotion();
@@ -46,29 +41,7 @@ export default function HeroContent() {
         </div>
         </div>
 
-      {/* Social links */}
       <div className="flex items-center gap-1">
-        <ResumeButton onClick={() => trackExternalLinkClicked('hero-resume', RESUME_URL)} />
-        <a
-          href={LINKEDIN_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="LinkedIn"
-          className={iconButtonClass()}
-          onClick={() => trackExternalLinkClicked('hero-linkedin', LINKEDIN_URL)}
-        >
-          <LinkedInIcon />
-        </a>
-        <a
-          href={GITHUB_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="GitHub"
-          className={iconButtonClass()}
-          onClick={() => trackExternalLinkClicked('hero-github', GITHUB_URL)}
-        >
-          <GitHubIcon />
-        </a>
         <ThemeToggle />
       </div>
     </div>

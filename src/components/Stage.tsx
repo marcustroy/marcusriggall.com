@@ -25,12 +25,15 @@ export function Stage({
   id,
   className = '',
   frameless = false,
+  fill = false,
   children,
 }: {
   id: string;
   className?: string;
   /** Skip the tinted frame, for a page whose own background already carries the tint. */
   frameless?: boolean;
+  /** Fill the height it is given, with the card centred in it */
+  fill?: boolean;
   children: React.ReactNode;
 }) {
   if (frameless) {
@@ -43,7 +46,7 @@ export function Stage({
 
   return (
     <motion.div
-      className={`relative rounded-2xl ${className}`}
+      className={`relative rounded-2xl ${fill ? 'flex h-full items-center' : ''} ${className}`}
       style={{ backgroundColor: STAGE_TINTS[id] ?? '#ECEDF0' }}
     >
       {/* Soft top light so the tint reads as a lit surface, not a flat fill */}
@@ -52,7 +55,7 @@ export function Stage({
         className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(120%_80%_at_50%_0%,var(--stage-light),transparent_65%)]"
       />
       <div
-        className={`relative shadow-[0_1px_2px_rgba(0,0,0,0.05),0_8px_16px_-8px_rgba(0,0,0,0.08),0_32px_64px_-24px_rgba(0,0,0,0.22)] ${
+        className={`relative ${fill ? 'w-full' : ''} shadow-[0_1px_2px_rgba(0,0,0,0.05),0_8px_16px_-8px_rgba(0,0,0,0.08),0_32px_64px_-24px_rgba(0,0,0,0.22)] ${
           UNFRAMED_PANELS.has(id) ? 'theme-light rounded-xl bg-white p-6' : 'theme-light rounded-lg bg-white'
         }`}
       >

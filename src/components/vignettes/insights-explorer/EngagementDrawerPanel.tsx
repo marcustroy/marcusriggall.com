@@ -8,7 +8,7 @@ import { ArrowRight, ArrowUp, CloudDownload, X } from "lucide-react";
 // is a picture of real (light) software, so its colours are fixed rather than taken from the theme tokens.
 
 const WIDTH = 487;
-const MAX_DISPLAY_WIDTH = 400;
+const MAX_DISPLAY_WIDTH = 310;
 
 const INK = "#2F2438";
 const MUTED = "#5C5766";

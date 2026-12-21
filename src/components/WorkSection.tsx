@@ -280,14 +280,17 @@ function DesktopGroup({
   );
 }
 
+// Every preview frame is the same height, so the page is the same height whichever project is active and the footer
+// never moves. 772px is enough for the tallest preview (the Performance Culture Quadrant and Insights Explorer).
+const FRAME_HEIGHT = 772;
+
 export default function WorkSection() {
   const [activeId, setActiveId] = useState<string | null>((toolItems[0] ?? projectItems[0])?.id ?? null);
   const activeIndex = activeId ? workItemOrder.indexOf(activeId) : 0;
   const [mobileActiveId, setMobileActiveId] = useState<string | null>((toolItems[0] ?? projectItems[0])?.id ?? null);
   const [layout] = useWorkLayout();
-
   return (
-    <section id="work" className="w-full overflow-x-clip pb-8 lg:pb-12 px-6 lg:px-10 2xl:px-16 scroll-mt-20">
+    <section id="work" className="w-full overflow-x-clip pb-4 lg:pb-4 px-6 lg:px-10 2xl:px-16 scroll-mt-20">
       {/* The Work heading and the layout switcher (see WorkLayout.tsx) are switched off for now. */}
       {/* <TransitionSwitcher /> is switched off: Expand is the transition. See ProjectTransition.tsx */}
       <motion.div className="max-w-[1200px] mx-auto pt-8" {...fadeInUp}>
@@ -314,6 +317,7 @@ export default function WorkSection() {
         {/* Desktop: text left, panel right */}
         <div
           className="hidden lg:grid lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] gap-12 items-start"
+          style={{ height: FRAME_HEIGHT }}
         >
           {/* Left: text list */}
           <div className="flex flex-col gap-10 -mx-3">
@@ -334,9 +338,9 @@ export default function WorkSection() {
           </div>
 
           {/* Right: interactive panel */}
-          <div className="sticky top-24">
+          <div className="sticky top-24" style={{ height: FRAME_HEIGHT }}>
             {activeId && (
-              <Stage id={activeId} className={STAGE_PADDING}>
+              <Stage id={activeId} className={STAGE_PADDING} fill>
                 <PanelRenderer activeId={activeId} activeIndex={activeIndex} />
               </Stage>
             )}
