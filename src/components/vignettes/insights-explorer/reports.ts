@@ -36,9 +36,9 @@ const QUESTIONS = {
   time: { title: 'I am able to arrange time out from work when I need to', factor: 'Work & Life Blend' },
   perf: { title: 'My job performance is evaluated fairly', factor: 'Feedback & Recognition' },
   space: { title: 'Our physical workspace is enjoyable to work in', factor: 'Enablement' },
-  dev: { title: 'Automated Support Environment is a great company for me to make a contribution to my development', factor: 'Learning & Development' },
-  vision: { title: 'The leaders at Automated Support Environment have communicated a vision that motivates me', factor: 'Leadership' },
-  inform: { title: 'The leaders at Automated Support Environment keep people informed about what is happening', factor: 'Leadership' },
+  dev: { title: 'Hooli is a great company for me to make a contribution to my development', factor: 'Learning & Development' },
+  vision: { title: 'The leaders at Hooli have communicated a vision that motivates me', factor: 'Leadership' },
+  inform: { title: 'The leaders at Hooli keep people informed about what is happening', factor: 'Leadership' },
   collab: { title: 'People in my team work well together', factor: 'Collaboration & Communication' },
   tools: { title: 'I have the tools and resources I need to do my job well', factor: 'Enablement' },
   recog: { title: 'I receive appropriate recognition for my contributions', factor: 'Feedback & Recognition' },
@@ -165,4 +165,59 @@ export function questionTrend([fav, neu, unf]: Split): { favorable: number[]; ne
   const favorable = TREND_WOBBLE.map((w) => Math.max(5, Math.min(97, fav + w)));
   const share = neu + unf === 0 ? 0 : neu / (neu + unf);
   return { favorable, neutral: favorable.map((f) => Math.round((100 - f) * share)) };
+}
+
+// AI comment summaries for a question: how many comments, how they split by sentiment, and a summary of each.
+export type Sentiment = 'Positive' | 'Neutral' | 'Negative';
+
+export interface CommentSummary {
+  total: number;
+  /** Share of participants who commented, as a percentage */
+  commentedPercent: number;
+  sentiments: { sentiment: Sentiment; count: number; percent: number; summary: string; comments: string[] }[];
+}
+
+const SAMPLE_COMMENTS: Record<Sentiment, string[]> = {
+  Positive: [
+    'My team is great and I always feel supported.',
+    'I can rely on my manager when something comes up.',
+    'There is a real sense of trust here.',
+    'People genuinely care about doing good work together.',
+    'I feel listened to when I raise ideas.',
+  ],
+  Neutral: [
+    'It is fine most of the time, but it depends on the week.',
+    'Some things work well and others could be clearer.',
+    'I do not have strong feelings either way.',
+    'It varies a lot between teams.',
+    'Okay for now, though I would like to see more consistency.',
+  ],
+  Negative: [
+    'I would like to see more action on the feedback we give.',
+    'Communication from leadership is not clear enough.',
+    'It is hard to know what is happening across the company.',
+    'There is little time to focus on growth.',
+    'We raise the same issues every survey with no change.',
+  ],
+};
+
+export function commentSummaryFor(report: ReportData, subject: { factor?: string; split: Split }): CommentSummary {
+  const total = Math.max(4, Math.round(report.responses * 1.35));
+  const [fav, neu] = subject.split;
+  // Every sentiment has at least one comment
+  const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+  const positive = clamp(Math.round((fav / 100) * total), 1, total - 2);
+  const neutral = clamp(Math.round((neu / 100) * total), 1, total - positive - 1);
+  const counts: Record<Sentiment, number> = { Positive: positive, Neutral: neutral, Negative: total - positive - neutral };
+  const topic = (subject.factor ?? 'this area').toLowerCase();
+  const summaries: Record<Sentiment, string> = {
+    Positive: `Employees are generally positive about ${topic}. They value the support and encouragement they receive from their colleagues and managers.`,
+    Neutral: `Some employees feel ${topic} is acceptable but inconsistent, depending on the team and the workload at the time.`,
+    Negative: `Employees who are less satisfied say ${topic} could be clearer and more consistent, and want to see action taken on their feedback.`,
+  };
+  return {
+    total,
+    commentedPercent: Math.min(100, Math.round((total / (report.responses * 1.35)) * 100)),
+    sentiments: (['Positive', 'Neutral', 'Negative'] as Sentiment[]).map((s) => ({ sentiment: s, count: counts[s], percent: Math.round((counts[s] / total) * 100), summary: summaries[s], comments: SAMPLE_COMMENTS[s].slice(0, Math.min(5, counts[s])) })),
+  };
 }
