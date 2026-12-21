@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <IntroSequenceProvider>
       <Header />
-      <main className="w-full min-h-screen text-primary bg-transparent relative z-10">
+      <main className="w-full text-primary bg-transparent relative z-10">
         <div>
           <HeroVignette />
           <WorkSection />

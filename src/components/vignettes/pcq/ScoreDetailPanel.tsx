@@ -6,6 +6,7 @@ import { useReducedMotion } from '@/lib/useReducedMotion';
 import '@/styles/kaizen.css';
 import { clamp, seededRandom } from './random';
 import PcqTrend from './PcqTrend';
+import CommentSummariesPanel, { SAMPLE_COMMENTS, type SentimentSummary } from '../shared/CommentSummariesPanel';
 
 export interface ScoreDetailPoint {
   id: string;
@@ -131,125 +132,24 @@ const links: { id: string; title: string; lines?: number[]; description?: string
   { id: 'spread', title: 'Spread of scores by demographic', lines: [100, 55] },
 ];
 
-// Gradient border used for AI generated content, as in Coach.
-const AI_BORDER = 'linear-gradient(var(--color-white), var(--color-white)) padding-box, linear-gradient(135deg, #D3BDF0 0%, #9BF3E0 100%) border-box';
+const SUMMARY_TEXT = {
+  Positive:
+    "Employees highly value the organisational culture, which emphasizes a healthy work-life balance and the presence of supportive, collaborative colleagues. Staff members also express appreciation for the company's commitment to employee well-being, the provision of attractive perks, and recent improvements in management practices.",
+  Neutral:
+    'Employees suggest incorporating cultural considerations during the onboarding process and increasing the internal utilization of digital media products. Additionally, there is a recommendation to implement structured individual development plans to ensure ongoing professional growth and engagement.',
+  Negative:
+    'Employees raise concerns about workload and the pace of change, and say decisions are not always communicated early enough. Some feel that feedback is collected but not consistently acted on, and that career progression is unclear.',
+};
 
-const sentiment = [
-  { id: 'positive', label: 'Positive', percent: 32, count: 6, color: 'var(--color-green-600)' },
-  { id: 'neutral', label: 'Neutral', percent: 32, count: 6, color: 'var(--color-gray-600)' },
-  { id: 'negative', label: 'Negative', percent: 37, count: 7, color: 'var(--color-red-600)' },
-] as const;
+const SENTIMENT_COUNTS = { Positive: [32, 6], Neutral: [32, 6], Negative: [37, 7] } as const;
 
-const summaries = [
-  {
-    id: 'positive',
-    label: 'Positive',
-    color: 'var(--color-green-600)',
-    text: "Employees highly value the organisational culture, which emphasizes a healthy work-life balance and the presence of supportive, collaborative colleagues. Staff members also express appreciation for the company's commitment to employee well-being, the provision of attractive perks, and recent improvements in management practices.",
-  },
-  {
-    id: 'neutral',
-    label: 'Neutral',
-    color: 'var(--color-gray-600)',
-    text: 'Employees suggest incorporating cultural considerations during the onboarding process and increasing the internal utilization of digital media products. Additionally, there is a recommendation to implement structured individual development plans to ensure ongoing professional growth and engagement.',
-  },
-  {
-    id: 'negative',
-    label: 'Negative',
-    color: 'var(--color-red-600)',
-    text: 'Employees raise concerns about workload and the pace of change, and say decisions are not always communicated early enough. Some feel that feedback is collected but not consistently acted on, and that career progression is unclear.',
-  },
-];
-
-function SummaryActions() {
-  const [copied, setCopied] = useState(false);
-
-  const copy = () => {
-    // Only the confirmation is shown; nothing is written to the clipboard.
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
-  };
-
-  const actions = [
-    { icon: 'thumb_up', label: 'Helpful' },
-    { icon: 'thumb_down', label: 'Not helpful' },
-    { icon: 'content_copy', label: 'Copy summary', onClick: copy },
-  ];
-
-  return (
-    <div className="mt-4 flex items-center gap-5">
-      {actions.map((action) => (
-        <span key={action.icon} className="relative flex">
-          <button
-            type="button"
-            aria-label={action.label}
-            onClick={action.onClick}
-            className="flex cursor-pointer rounded-[4px] p-0.5 hover:bg-[var(--color-gray-200)]"
-          >
-            <Icon name={action.icon} isPresentational />
-          </button>
-          {action.onClick && copied && (
-            <span
-              role="status"
-              className="pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--color-purple-800)] px-2 py-1 text-[11px] text-[var(--color-white)]"
-            >
-              Copied
-            </span>
-          )}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function CommentSummaries({ onBack, onClose, pointName, metricLabel }: { onBack: () => void; onClose: () => void; pointName: string; metricLabel: string }) {
-  return (
-    <div className="text-[var(--color-purple-800)]">
-      <div className="border-b border-[var(--color-gray-300)] px-5 pb-4 pt-4">
-        <div className="flex items-center justify-between">
-          <button type="button" onClick={onBack} className="flex cursor-pointer items-center gap-1.5 text-[14px]">
-            <Icon name="arrow_back" isPresentational />
-            Back
-          </button>
-          <button type="button" aria-label="Close" onClick={onClose} className="-m-1 flex cursor-pointer p-1">
-            <Icon name="close" isPresentational />
-          </button>
-        </div>
-        <h3 className="mt-4 flex items-center gap-2 text-[19px] font-semibold leading-tight">
-          <Icon name="auto_awesome" isPresentational className="shrink-0 !text-[20px] text-[var(--color-purple-800)]" />
-          AI comment summaries
-        </h3>
-        <p className="mt-1 text-[13px] text-[var(--color-gray-600)]">
-          {pointName} / {metricLabel}
-        </p>
-      </div>
-
-      <div className="px-5 py-5">
-        <h4 className="text-[15px] font-semibold">Sentiment analysis</h4>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-          {sentiment.map((item) => (
-            <span key={item.id} className="text-[14px] font-semibold" style={{ color: item.color }}>
-              {item.label} {item.percent}% ({item.count})
-            </span>
-          ))}
-        </div>
-        <p className="mt-3 text-[12px] text-[var(--color-gray-600)]">19 of 19 comments have sentiment tags</p>
-
-        <div className="mt-6 rounded-[10px] border-2 border-transparent" style={{ background: AI_BORDER }}>
-          {summaries.map((summary, index) => (
-            <section key={summary.id} className={`px-4 py-4 ${index > 0 ? 'border-t border-[var(--color-gray-300)]' : ''}`}>
-              <h5 className="text-[14px] font-semibold" style={{ color: summary.color }}>
-                {summary.label}
-              </h5>
-              <p className="mt-2 text-[13px] leading-[1.6]">{summary.text}</p>
-              <SummaryActions />
-            </section>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
+const COMMENT_SENTIMENTS: SentimentSummary[] = (['Positive', 'Neutral', 'Negative'] as const).map((sentiment) => ({
+  sentiment,
+  percent: SENTIMENT_COUNTS[sentiment][0],
+  count: SENTIMENT_COUNTS[sentiment][1],
+  summary: SUMMARY_TEXT[sentiment],
+  comments: SAMPLE_COMMENTS[sentiment].slice(0, 5),
+}));
 
 // The first screen for a selected point: where it has sat across surveys, then its two factors to open.
 function Overview({
@@ -390,7 +290,16 @@ function ScoreDetailBody({
   const up = delta >= 0;
 
   if (view === 'comments') {
-    return <CommentSummaries onBack={() => onViewChange('detail')} onClose={onClose} pointName={point.name} metricLabel={metricLabel} />;
+    return (
+      <CommentSummariesPanel
+        subtitle={`${point.name} / ${metricLabel}`}
+        total={19}
+        commentedPercent={100}
+        sentiments={COMMENT_SENTIMENTS}
+        onBack={() => onViewChange('detail')}
+        onClose={onClose}
+      />
+    );
   }
 
   if (metric === null) {

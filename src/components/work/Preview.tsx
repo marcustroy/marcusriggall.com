@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import HeatmapPanel from '../vignettes/heatmap-comparisons/HeatmapPanel';
 import PcqPanel from '../vignettes/pcq/PcqPanel';
 import SandboxPanel from '../vignettes/prototyping/SandboxPanel';
+import EngagementDrawerPanel from '../vignettes/insights-explorer/EngagementDrawerPanel';
 import SensitiveCommentsPanel from '../vignettes/sensitive-comments/SensitiveCommentsPanel';
 
-export function WorkPanel({ id, showcase = false }: { id: string; showcase?: boolean }) {
+export function WorkPanel({ id, showcase = false, preview = false }: { id: string; showcase?: boolean; preview?: boolean }) {
   return (
     <>
       {id === 'heatmap-comparisons' && <HeatmapPanel />}
       {id === 'culture-quadrant' && <PcqPanel showcase={showcase} />}
+      {id === 'insights-explorer' && <EngagementDrawerPanel preview={preview} />}
       {id === 'sensitive-comments' && <SensitiveCommentsPanel />}
       {id === 'prototyping' && <SandboxPanel activeStory={null} />}
     </>
@@ -64,7 +66,7 @@ export function ProjectPreview({ id, showcase = false }: { id: string; showcase?
     // The Design Sandbox is a set of loose parts, so like its frame on the home list it gets padding around it.
     <div data-project-preview className={`pointer-events-none select-none ${id === 'prototyping' ? 'p-6' : ''}`} aria-hidden="true" inert>
       <ScaledPreview>
-        <WorkPanel id={id} showcase={showcase} />
+        <WorkPanel id={id} showcase={showcase} preview />
       </ScaledPreview>
     </div>
   );

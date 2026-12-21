@@ -62,6 +62,7 @@ export default function SiteHeaderBar({
   onGitHubClick,
   onTint = false,
   homeHref,
+  showLinks = true,
 }: {
   onHome?: boolean;
   onLinkedInClick?: () => void;
@@ -70,12 +71,16 @@ export default function SiteHeaderBar({
   onTint?: boolean;
   /** With onHome: send the monogram to this page, instead of scrolling to the top. */
   homeHref?: string;
+  /** Resume, LinkedIn and GitHub. The sticky header leaves them out; they live in the footer. */
+  showLinks?: boolean;
 }) {
   return (
     <div className="max-w-[1200px] mx-auto h-14 flex items-center justify-between">
       {/* The MR monogram on every page: it scrolls to the top on the home page and goes home from elsewhere */}
       <MonogramLink href={onHome ? homeHref : '/'} />
       <div className="flex items-center gap-1">
+        {showLinks && (
+          <>
         <ResumeButton onTint={onTint} />
         <a
           href="https://www.linkedin.com/in/marcusriggall"
@@ -97,6 +102,8 @@ export default function SiteHeaderBar({
         >
           <GitHubIcon />
         </a>
+          </>
+        )}
         <ThemeToggle onTint={onTint} />
       </div>
     </div>

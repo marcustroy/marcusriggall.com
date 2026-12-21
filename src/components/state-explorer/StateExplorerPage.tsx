@@ -1,7 +1,6 @@
 'use client'
 
 import SiteHeaderBar from '@/components/SiteHeaderBar'
-import Footer from '@/components/Footer'
 import { useState, useEffect } from 'react'
 import { Check, Copy } from 'lucide-react'
 import BrowserFrame from './BrowserFrame'
@@ -129,7 +128,6 @@ export default function StateExplorerPage({
           </div>
         </div>
       </section>
-      <Footer />
     </div>
   )
 }

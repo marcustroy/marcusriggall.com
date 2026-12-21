@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import SiteHeaderBar from '@/components/SiteHeaderBar'
-import Footer from '@/components/Footer'
 import { Check, Copy } from 'lucide-react'
 
 function ClaudeIcon({ className }: { className?: string }) {
@@ -127,8 +126,6 @@ export default function DesignNotebookPage() {
           </div>
         </div>
       </section>
-
-      <Footer />
     </div>
   )
 }

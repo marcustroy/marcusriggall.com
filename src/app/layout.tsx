@@ -5,6 +5,7 @@ import { CSSGradientBackground } from "@/components/CSSGradientBackground";
 import MotionProvider from "@/components/MotionProvider";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { ProjectTransitionProvider } from "@/components/work/ProjectTransition";
+import Footer from "@/components/Footer";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FAFAFA",
+  themeColor: "#FFFFFF",
   viewportFit: "cover",
 };
 
@@ -74,7 +75,10 @@ export default function RootLayout({
       >
         <CSSGradientBackground />
         <MotionProvider>
-          <ProjectTransitionProvider>{children}</ProjectTransitionProvider>
+          <ProjectTransitionProvider>
+            {children}
+            <Footer />
+          </ProjectTransitionProvider>
         </MotionProvider>
       </body>
     </html>
