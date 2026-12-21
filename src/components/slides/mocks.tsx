@@ -4,11 +4,11 @@ import { CloudDownload, X } from 'lucide-react'
 // Miniature product UI for the deck. Like the case studies, it is a picture of real (light) software,
 // so it sits in `theme-light` in either site theme.
 
-const PURPLE = '#4B2763'
-const TEAL = '#7AD9B8'
+const PURPLE = '#4B2763' // the old product's header, still used by the before-and-after drawer mock
 const BLUE = '#0168B3'
+const INK_DARK = '#2F2438'
+const SERIF = '"Tiempos Headline", Georgia, "Times New Roman", serif'
 
-const NAV = ['Home', 'Feedback', '1-on-1s', 'Goals', 'Performance', 'Development', 'Analytics']
 const TABS = ['Summary', 'Insight', 'Participation', 'Questions', 'Heatmap', 'Comments']
 
 function Window({ children, flat = false, height = 500 }: { children: ReactNode; flat?: boolean; height?: number }) {
@@ -22,56 +22,38 @@ function Window({ children, flat = false, height = 500 }: { children: ReactNode;
   )
 }
 
-function TopNav() {
-  return (
-    <div className="flex h-9 items-center justify-between px-4 text-[10px] text-white" style={{ background: PURPLE }}>
-      <div className="flex items-center gap-4">
-        <span className="font-semibold">Culture Amp</span>
-        {NAV.map((n) => (
-          <span key={n} className="opacity-90">
-            {n}
-          </span>
-        ))}
-      </div>
-      <div className="flex items-center gap-3 opacity-90">
-        <span>Settings</span>
-        <span>Help &amp; chat</span>
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-[8px] font-semibold" style={{ color: PURPLE }}>
-          JB
-        </span>
-      </div>
-    </div>
-  )
-}
-
+// The report header from the Insights Explorer: the title on white, then the tabs with a blue underline on the active one
 function ReportHeader({ active }: { active: string }) {
   return (
-    <div className="px-4 pb-0 pt-3 text-white" style={{ background: PURPLE }}>
-      <div className="flex items-center justify-between">
+    <div className="bg-white" style={{ color: INK_DARK }}>
+      <div className="flex h-[46px] items-center justify-between border-b border-border px-9">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/50 text-[10px]">←</span>
-          <span className="text-[16px] font-medium tracking-tight">Report: Baseline Engagement Survey DND</span>
-          <span className="rounded-full bg-white/20 px-1.5 py-px text-[8px]">Live</span>
+          <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] text-[10px]" style={{ borderColor: '#7AB8E8', color: BLUE }}>
+            ←
+          </span>
+          <span className="text-[17px] leading-none tracking-tight" style={{ fontFamily: SERIF }}>
+            Report: 2025 Engagement Survey
+          </span>
+          <span className="flex items-center gap-1 rounded-full bg-[#DDF2E8] px-2 py-0.5 text-[8px]" style={{ color: '#1F7A55' }}>
+            Live <span className="text-[9px] leading-none">((•))</span>
+          </span>
         </div>
         <div className="flex items-center gap-2 text-[9px]">
-          <span className="rounded border border-white/70 px-2 py-1">Share reports</span>
-          <span className="rounded px-2 py-1 font-medium text-[#1c4a3a]" style={{ background: TEAL }}>
-            Take action →
+          <span className="rounded border border-[#2F2438] px-2.5 py-1">Take action</span>
+          <span className="rounded px-2.5 py-1 font-medium text-white" style={{ background: BLUE }}>
+            ✦ Coach
           </span>
         </div>
       </div>
-      <div className="mt-3 flex items-end justify-between text-[10px]">
-        <div className="flex gap-5 pl-8">
+      <div className="flex h-[34px] items-end justify-between px-9 text-[10px]">
+        <div className="flex gap-5">
           {TABS.map((t) => (
-            <span
-              key={t}
-              className={`pb-2 ${t === active ? 'border-b-2 border-white font-semibold' : 'opacity-80'}`}
-            >
+            <span key={t} className={`pb-2 ${t === active ? 'border-b-[3px] font-semibold' : 'font-medium'}`} style={t === active ? { color: BLUE, borderColor: BLUE } : undefined}>
               {t}
             </span>
           ))}
         </div>
-        <div className="flex gap-3 pb-2 text-[9px] opacity-90">
+        <div className="flex gap-4 pb-2 text-[9px]">
           <span>Configure</span>
           <span>Export ⌄</span>
         </div>
@@ -83,8 +65,10 @@ function ReportHeader({ active }: { active: string }) {
 function Select({ label, value }: { label: string; value: string }) {
   return (
     <div className="mb-3">
-      <div className="mb-1 text-[8px] text-tertiary">{label}</div>
-      <div className="flex items-center justify-between rounded border border-border-strong bg-white px-2 py-1.5 text-[9px] text-secondary">
+      <div className="mb-1 text-[8px] font-semibold" style={{ color: INK_DARK }}>
+        {label}
+      </div>
+      <div className="flex items-center justify-between rounded-md border border-[#76768B] bg-white px-2 py-1.5 text-[9px]" style={{ color: INK_DARK }}>
         {value}
         <span>⌄</span>
       </div>
@@ -92,27 +76,27 @@ function Select({ label, value }: { label: string; value: string }) {
   )
 }
 
-function Sidebar() {
+// The left panel from the Insights Explorer: one report select, the participation figures and the filters
+function Sidebar({ className = '' }: { className?: string }) {
   return (
-    <div className="w-[150px] shrink-0 pr-4 pt-1">
-      <Select label="Select report" value="Administrator Report" />
-      <Select label="Select leader" value="Select..." />
-      <div className="mt-4 flex justify-between text-[8px] text-secondary">
+    <div className={`w-[150px] shrink-0 pr-4 pt-1 ${className}`} style={{ color: INK_DARK }}>
+      <Select label="Select report" value="Customer ..." />
+      <div className="mt-3 flex justify-between text-[8px]">
         <span>Participation rate</span>
-        <span>83%</span>
+        <span className="font-semibold">83%</span>
       </div>
-      <div className="mt-1.5 flex justify-between text-[8px] text-secondary">
+      <div className="mt-1 flex justify-between text-[8px]">
         <span>Responses</span>
-        <span>146 of 176</span>
+        <span className="font-semibold">146 of 176</span>
       </div>
-      <div className="mt-4 rounded border border-border-strong px-2 py-1 text-[9px] text-secondary">+ Add filter</div>
-      <div className="mt-3 text-[8px] text-secondary">Clear all</div>
+      <div className="mt-3 rounded-md border border-[#76768B] px-2 py-1 text-center text-[9px]">+ Add filter</div>
+      <div className="mt-2 text-center text-[8px]">Clear all</div>
     </div>
   )
 }
 
 function Body({ children }: { children: ReactNode }) {
-  return <div className="flex bg-[#F4F5F7] px-10 pt-5" style={{ height: '100%' }}>{children}</div>
+  return <div className="flex bg-white px-10 pt-5" style={{ height: '100%' }}>{children}</div>
 }
 
 function Card({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
@@ -175,7 +159,6 @@ function TrendChart() {
 export function InsightMock() {
   return (
     <Window>
-      <TopNav />
       <ReportHeader active="Insight" />
       <Body>
         <Sidebar />
@@ -235,7 +218,6 @@ const QUESTIONS = [
 export function QuestionsMock() {
   return (
     <Window>
-      <TopNav />
       <ReportHeader active="Questions" />
       <Body>
         <Sidebar />
@@ -324,26 +306,15 @@ function heat(v: number): { bg: string; bold: boolean } {
   return { bg: '#EE8B94', bold: true }
 }
 
-export const DRAWER_WINDOW_HEIGHT = 596
+export const DRAWER_WINDOW_HEIGHT = 640
 
 /** `drawer` hides the filters and opens the insights drawer on one cell; `flat` drops the shadow (for use inside a card). */
 export function HeatmapMock({ drawer = false, flat = false }: { drawer?: boolean; flat?: boolean } = {}) {
   return (
-    <Window flat={flat} height={drawer ? DRAWER_WINDOW_HEIGHT : 500}>
-      <TopNav />
-      <div className={`flex bg-[#F4F5F7] pt-4 ${drawer ? 'pl-8' : 'pl-10'}`} style={{ height: '100%' }}>
-        <div className={`w-[130px] shrink-0 pr-4 pt-12 ${drawer ? 'hidden' : ''}`}>
-          <Select label="Select report" value="Administrator Report" />
-          <Select label="Select leader" value="Select..." />
-          <div className="mt-4 flex justify-between text-[8px] text-secondary">
-            <span>Participation rate</span>
-            <span>83%</span>
-          </div>
-          <div className="mt-1.5 flex justify-between text-[8px] text-secondary">
-            <span>Responses</span>
-            <span>146 of 176</span>
-          </div>
-        </div>
+    <Window flat={flat} height={drawer ? DRAWER_WINDOW_HEIGHT : 540}>
+      <ReportHeader active="Heatmap" />
+      <div className={`flex bg-white pt-4 ${drawer ? 'pl-8' : 'pl-10'}`} style={{ height: '100%' }}>
+        <Sidebar className={`!w-[130px] pt-12 ${drawer ? 'hidden' : ''}`} />
         <div className="min-w-0">
           <div className="relative h-[62px]">
             <div className="absolute bottom-0 left-0 text-[8px] text-secondary">⌄ Expand all Factors</div>
@@ -418,9 +389,9 @@ const TONE = { pos: '#DDF2E8', neg: '#FBE0E3', neu: '#EDEDF0' }
 
 export function CommentsMock() {
   return (
-    <Window>
-      <TopNav />
-      <div className="flex bg-[#F4F5F7] px-10 pt-4" style={{ height: '100%' }}>
+    <Window height={540}>
+      <ReportHeader active="Comments" />
+      <div className="flex bg-white px-10 pt-4" style={{ height: '100%' }}>
         <Sidebar />
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex gap-4 text-[8px]" style={{ color: BLUE }}>
@@ -698,7 +669,7 @@ function DrawerTrend() {
 // What the Insights Explorer shows beside the heatmap for a selected factor. Illustrative figures.
 function InsightsDrawer() {
   return (
-    <div className="absolute bottom-0 right-0 top-9 flex w-[310px] flex-col overflow-hidden border-l border-border-strong bg-white" style={{ color: INK }}>
+    <div className="absolute bottom-0 right-0 top-[80px] flex w-[310px] flex-col overflow-hidden border-l border-border-strong bg-white" style={{ color: INK }}>
       <div className="flex items-center justify-between border-b border-border-strong px-4 py-3">
         <div className="text-[13px] font-semibold">Engagement</div>
         <div className="flex items-center gap-3">
