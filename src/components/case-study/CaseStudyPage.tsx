@@ -117,7 +117,7 @@ export default function CaseStudyPage({ content, children, after }: CaseStudyPag
             </div>
           </section>
         </div>
-        <section className="pt-8 lg:pt-10 pb-12 lg:pb-20 px-6 lg:px-10 2xl:px-16">
+        {!content.hideWriteUp && <section className="pt-8 lg:pt-10 pb-12 lg:pb-20 px-6 lg:px-10 2xl:px-16">
           <motion.div {...fadeInUp} className="max-w-[1200px] mx-auto">
             {content.columns ? (
               <>
@@ -162,7 +162,7 @@ export default function CaseStudyPage({ content, children, after }: CaseStudyPag
               </>
             )}
           </motion.div>
-        </section>
+        </section>}
         {after}
         {content.footnote && (
           <footer className="px-6 pb-16 lg:px-10 lg:pb-24 2xl:px-16">

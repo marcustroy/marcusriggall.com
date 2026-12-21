@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { CaseStudyTemplateBody } from '@/components/case-study-template/CaseStudyTemplate'
+import { insightsCaseStudy } from '@/components/case-study-template/insights'
 import CaseStudyPage from '@/components/case-study/CaseStudyPage'
 import { caseStudies } from '@/components/case-study/content'
 import InsightsExplorerPanel from '@/components/vignettes/insights-explorer/InsightsExplorerPanel'
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <CaseStudyPage content={content}>
+    <CaseStudyPage content={content} after={<CaseStudyTemplateBody content={insightsCaseStudy} />}>
       <InsightsExplorerPanel />
     </CaseStudyPage>
   )

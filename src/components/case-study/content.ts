@@ -19,6 +19,8 @@ export interface CaseStudyContent {
   body: string
   /** Splits the write-up into headed columns (UI-first layout only), in place of body and decisionStories. */
   columns?: { heading: string; body?: string; stories?: DecisionStory[] }[]
+  /** Don't show the columns or body on the page (the slides still use them); the page carries the same content elsewhere. */
+  hideWriteUp?: boolean
   /** The UI brings its own tinted frame, so skip the shared Stage. */
   unstaged?: boolean
   /** A closing line at the very bottom of the page. */
@@ -43,6 +45,7 @@ export const caseStudies: Record<string, CaseStudyContent> = {
     slug: 'heatmap-survey-comparisons',
     stageId: 'heatmap-comparisons',
     uiAbove: true,
+    hideWriteUp: true,
     projectName: 'Heatmap Survey Comparisons',
     headline:
       'Comparisons across surveys help customers understand how results change over time, across teams, and against benchmarks in a single view',
@@ -80,6 +83,7 @@ The Heatmap is the most used report, and over the 12 months preceding this work,
     slug: 'insights-explorer',
     stageId: 'insights-explorer',
     uiAbove: true,
+    hideWriteUp: true,
     projectName: 'Insights Explorer',
     headline:
       'Bringing demographic insights into the Heatmap so customers can see what is happening across the organisation, and why',
@@ -117,6 +121,7 @@ Success metrics:
     slug: 'performance-culture-quadrant',
     stageId: 'culture-quadrant',
     unstaged: true,
+    hideWriteUp: true,
     uiAbove: true,
     meta: 'Culture Amp, 2026',
     projectName: 'Performance Culture Quadrant',
