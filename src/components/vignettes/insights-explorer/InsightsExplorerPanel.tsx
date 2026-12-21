@@ -423,7 +423,7 @@ function DrawerLink({
   title,
   children,
   onClick,
-  divider = true,
+  divider = false,
   joinBelow = false,
   joinAbove = false,
 }: {
@@ -488,7 +488,7 @@ function Overview({ report, subject, loading, onNavigate }: { report: ReportData
           </>
         )}
       </Section>
-      <Section rule={!loading}>
+      <Section rule={false}>
         <SectionTitle>Trend</SectionTitle>
         <div className="mt-3">
           <TrendChart fluid series={trend} />
