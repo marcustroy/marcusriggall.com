@@ -122,7 +122,7 @@ Success metrics:
     projectName: 'Performance Culture Quadrant',
     headline:
       'Connecting engagement and performance confidence to help organisations understand their culture and identify the path to Peak Performance',
-    body: '',
+    body: 'The Performance Culture Quadrant maps Workplace Engagement and Performance Confidence into culture states, backed by Culture Amp People Science, enabling organisations to see where they sit, how they compare to benchmarks and identify groups in need of support. The Insights Explorer allows leaders to dig into the data behind the favorable score, while Coach helps leaders explore survey themes, understand their results and decide on the next best action.',
     decisionStories: [],
     columns: [
       {

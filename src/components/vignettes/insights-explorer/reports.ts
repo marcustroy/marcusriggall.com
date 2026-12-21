@@ -1,3 +1,5 @@
+import { SAMPLE_COMMENTS, type Sentiment, type SentimentSummary } from '../shared/CommentSummariesPanel';
+
 // The reports a user can pick from "Select report" on the Insights Explorer page. Each is a department's
 // results for the 2025 Engagement Survey, so the page and the insights drawer read differently for each.
 
@@ -168,38 +170,14 @@ export function questionTrend([fav, neu, unf]: Split): { favorable: number[]; ne
 }
 
 // AI comment summaries for a question: how many comments, how they split by sentiment, and a summary of each.
-export type Sentiment = 'Positive' | 'Neutral' | 'Negative';
 
 export interface CommentSummary {
   total: number;
   /** Share of participants who commented, as a percentage */
   commentedPercent: number;
-  sentiments: { sentiment: Sentiment; count: number; percent: number; summary: string; comments: string[] }[];
+  sentiments: SentimentSummary[];
 }
 
-const SAMPLE_COMMENTS: Record<Sentiment, string[]> = {
-  Positive: [
-    'My team is great and I always feel supported.',
-    'I can rely on my manager when something comes up.',
-    'There is a real sense of trust here.',
-    'People genuinely care about doing good work together.',
-    'I feel listened to when I raise ideas.',
-  ],
-  Neutral: [
-    'It is fine most of the time, but it depends on the week.',
-    'Some things work well and others could be clearer.',
-    'I do not have strong feelings either way.',
-    'It varies a lot between teams.',
-    'Okay for now, though I would like to see more consistency.',
-  ],
-  Negative: [
-    'I would like to see more action on the feedback we give.',
-    'Communication from leadership is not clear enough.',
-    'It is hard to know what is happening across the company.',
-    'There is little time to focus on growth.',
-    'We raise the same issues every survey with no change.',
-  ],
-};
 
 export function commentSummaryFor(report: ReportData, subject: { factor?: string; split: Split }): CommentSummary {
   const total = Math.max(4, Math.round(report.responses * 1.35));

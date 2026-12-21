@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Button, Heading, Icon, LoadingHeading, LoadingParagraph, Select, Tab, TabList, Tabs, Tag, Text } from '@kaizen/components';
 import '@/styles/kaizen.css';
 import { Legend, TrendChart, buildSeries } from './EngagementDrawerPanel';
-import { Bar, Delta, INK, NEGATIVE, POSITIVE, QuestionTile, RADIUS } from './QuestionTile';
-import { REPORT_DATA, REPORT_OPTIONS, participationRate, questionTrend, commentSummaryFor, type Sentiment, type ReportData, type Split } from './reports';
+import CommentSummariesPanel from '../shared/CommentSummariesPanel';
+import { Bar, Delta, INK, QuestionTile, RADIUS } from './QuestionTile';
+import { REPORT_DATA, REPORT_OPTIONS, participationRate, questionTrend, commentSummaryFor, type ReportData, type Split } from './reports';
 
 // The Culture Amp Summary report, with the Insights drawer that opens from the Engagement key factor.
 // Built from Kaizen components and tokens at the product's real size (a 1140 x 860 page), then scaled to
@@ -239,7 +240,15 @@ function ReportPage({
 /* ------------------------------- The drawer ------------------------------ */
 
 // `subtitle` is the factor a question belongs to. A factor has none.
-function DrawerShell({ title, icon, subtitle, onBack, onClose, children }: { title: string; icon?: ReactNode; subtitle?: string; onBack?: () => void; onClose: () => void; children: ReactNode }) {
+function DrawerShell({ title, icon, subtitle, bare = false, onBack, onClose, children }: { title: string; icon?: ReactNode; subtitle?: string; bare?: boolean; onBack?: () => void; onClose: () => void; children: ReactNode }) {
+  // `bare` is for a view that brings its own header
+  if (bare) {
+    return (
+      <aside className="flex shrink-0 flex-col overflow-clip bg-white" style={{ contain: 'size', width: DRAWER_WIDTH, borderLeft: `1px solid ${RULE}`, color: INK }}>
+        <div className="min-h-0 flex-1 overflow-clip">{children}</div>
+      </aside>
+    );
+  }
   return (
     <aside className="flex shrink-0 flex-col overflow-clip bg-white" style={{ contain: 'size', width: DRAWER_WIDTH, borderLeft: `1px solid ${RULE}`, color: INK }}>
       <div className="px-4 pb-3 pt-2" style={{ borderBottom: `1px solid ${RULE}` }}>
@@ -475,108 +484,6 @@ function Spread({ report, loading }: { report: ReportData; loading: boolean }) {
   );
 }
 
-const SENTIMENT_ICON: Record<Sentiment, string> = { Positive: 'sentiment_satisfied', Neutral: 'sentiment_neutral', Negative: 'sentiment_dissatisfied' };
-const SENTIMENT_COLOR: Record<Sentiment, string> = { Positive: POSITIVE, Neutral: INK, Negative: NEGATIVE };
-
-// AI comment summaries for a question: the sentiment split, then a summary of each sentiment
-function Comments({ report, subject, loading }: { report: ReportData; subject: Subject; loading: boolean }) {
-  const data = commentSummaryFor(report, subject);
-  const [expanded, setExpanded] = useState<Sentiment | null>(null);
-
-  return (
-    <div>
-      <Section>
-        <Text variant="small">Summarize employee feedback across survey comments to uncover insights and areas of focus</Text>
-      </Section>
-      {loading ? (
-        <div className="px-4 py-4">
-          <LoadingHeading variant="heading-6" isAnimated width={35} />
-          <LoadingParagraph isAnimated width={80} />
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="mt-4">
-              <LoadingHeading variant="heading-6" isAnimated width={25} />
-              <LoadingParagraph isAnimated width={100} />
-              <LoadingParagraph isAnimated width={90} noBottomMargin />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="px-4 py-4">
-          <div className="mb-4 flex items-center gap-3 whitespace-nowrap text-[11px]">
-            <span className="flex items-center gap-1">
-              <Icon name="chat_bubble" isPresentational /> {data.total} comments
-            </span>
-            <span className="flex items-center gap-1">
-              <Icon name="group" isPresentational /> {data.commentedPercent}% of participants commented
-            </span>
-          </div>
-          <SectionTitle>Sentiment analysis</SectionTitle>
-          <div className="mt-2 flex items-center gap-4 text-[12px] font-semibold">
-            {data.sentiments.map((s) => (
-              <span key={s.sentiment} className="flex items-center gap-1" style={{ color: SENTIMENT_COLOR[s.sentiment] }}>
-                <Icon name={SENTIMENT_ICON[s.sentiment]} isPresentational /> {s.percent}% ({s.count})
-              </span>
-            ))}
-          </div>
-          <div className="mt-1">
-            <Text variant="extra-small">
-              {data.total} of {data.total} comments have sentiment tags
-            </Text>
-          </div>
-          {data.sentiments.map((s) => (
-            <div key={s.sentiment} className="mt-5">
-              <SectionTitle>{s.sentiment}</SectionTitle>
-              <div className="mt-1">
-                <Text variant="extra-small">{s.summary}</Text>
-              </div>
-              <div className="mt-1 flex items-center justify-between">
-                {/* 8px side padding, pulled left by 8px plus its 2px border so the label lines up with the text above */}
-                <div className="-ml-[10px] [&_button]:!px-2">
-                <Button
-                  variant="tertiary"
-                  size="small"
-                  icon={<Icon name={expanded === s.sentiment ? 'expand_less' : 'expand_more'} isPresentational />}
-                  iconPosition="end"
-                  onPress={() => setExpanded(expanded === s.sentiment ? null : s.sentiment)}
-                >
-                  Show {s.comments.length} representative {s.comments.length === 1 ? 'comment' : 'comments'}
-                </Button>
-                </div>
-                <span className="-mr-2 flex items-center">
-                  <Button variant="tertiary" size="small" hasHiddenLabel icon={<Icon name="thumb_up" isPresentational />}>
-                    Helpful
-                  </Button>
-                  <Button variant="tertiary" size="small" hasHiddenLabel icon={<Icon name="thumb_down" isPresentational />}>
-                    Not helpful
-                  </Button>
-                  <Button
-                    variant="tertiary"
-                    size="small"
-                    hasHiddenLabel
-                    icon={<Icon name="content_copy" isPresentational />}
-                    onPress={() => navigator.clipboard?.writeText(s.summary).catch(() => {})}
-                  >
-                    Copy summary
-                  </Button>
-                </span>
-              </div>
-              {expanded === s.sentiment && (
-                <ul className="mt-2 flex flex-col gap-2">
-                  {s.comments.map((c) => (
-                    <li key={c}>
-                      <Text variant="extra-small">“{c}”</Text>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* --------------------------------- Panel --------------------------------- */
 
 export default function InsightsExplorerPanel() {
@@ -658,8 +565,14 @@ export default function InsightsExplorerPanel() {
           </DrawerShell>
         )}
         {view === 'comments' && subject && (
-          <DrawerShell title="AI comment summaries" icon={<Icon name="auto_awesome" isPresentational />} subtitle={crumb(subject)} onBack={() => navigate('overview')} onClose={close}>
-            <Comments report={report} subject={subject} loading={loading} />
+          <DrawerShell title="AI comment summaries" bare onClose={close}>
+            <CommentSummariesPanel
+              subtitle={crumb(subject) ?? ''}
+              {...commentSummaryFor(report, subject)}
+              loading={loading}
+              onBack={() => navigate('overview')}
+              onClose={close}
+            />
           </DrawerShell>
         )}
         {view === 'spread' && (

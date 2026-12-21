@@ -117,22 +117,29 @@ export default function CaseStudyPage({ content, children, after }: CaseStudyPag
             </div>
           </section>
         </div>
-        <section className="pt-12 lg:pt-20 pb-12 lg:pb-20 px-6 lg:px-10 2xl:px-16">
+        <section className="pt-8 lg:pt-10 pb-12 lg:pb-20 px-6 lg:px-10 2xl:px-16">
           <motion.div {...fadeInUp} className="max-w-[1200px] mx-auto">
             {content.columns ? (
-              <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-12">
-                {content.columns.map((column) => (
-                  <div key={column.heading} className="min-w-0">
-                    <h2 className="type-h3 text-primary">{column.heading}</h2>
-                    {column.body && (
-                      <p className="type-body text-primary mt-5 whitespace-pre-line">
-                        <LinkedText text={column.body} />
-                      </p>
-                    )}
-                    {column.stories && <DecisionStories stories={column.stories} alwaysExpanded />}
-                  </div>
+              <>
+                {content.body && (
+                  <p className="type-body text-primary mb-10 max-w-[760px] whitespace-pre-line">
+                    <LinkedText text={content.body} />
+                  </p>
+                )}
+                <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-12">
+                  {content.columns.map((column) => (
+                    <div key={column.heading} className="min-w-0">
+                      <h2 className="type-h3 text-primary">{column.heading}</h2>
+                      {column.body && (
+                        <p className="type-body text-primary mt-5 whitespace-pre-line">
+                          <LinkedText text={column.body} />
+                        </p>
+                      )}
+                      {column.stories && <DecisionStories stories={column.stories} alwaysExpanded />}
+                    </div>
                 ))}
-              </div>
+                </div>
+              </>
             ) : (
               <>
                 {content.body && (
