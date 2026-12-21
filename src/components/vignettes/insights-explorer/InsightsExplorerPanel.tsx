@@ -1,110 +1,169 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ChevronDown,
-  CloudDownload,
-  ExternalLink,
-  Info,
-  Plus,
-  Radio,
-  Sparkles,
-  Wrench,
-  X,
-} from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Button, Heading, Icon, LoadingParagraph, Select, Tab, TabList, Tabs, Tag, Text } from '@kaizen/components';
+import '@/styles/kaizen.css';
+import { Legend, TrendChart, buildSeries } from './EngagementDrawerPanel';
+import { REPORT_DATA, REPORT_OPTIONS, participationRate, questionTrend, type FocusArea, type ReportData, type Split } from './reports';
 
 // The Culture Amp Summary report, with the Insights drawer that opens from the Engagement key factor.
-// It is drawn on a fixed 814 x 614 canvas and scaled to fill the column. The product UI is a picture of real
-// (light) software, so its colours are fixed rather than taken from the site's theme tokens.
+// Built from Kaizen components and tokens at the product's real size (a 1140 x 860 page), then scaled to
+// fill the column. It is a picture of real (light) software, so it uses Kaizen's light tokens, not the site theme.
 
-const WIDTH = 814;
-const HEIGHT = 614;
-const DRAWER_WIDTH = 253;
+const WIDTH = 1140;
+const DRAWER_WIDTH = 354;
 
-const INK = '#2F2438';
-const BLUE = '#0168B3';
-const GREEN = '#7FD6BE';
-const RED = '#E8949C';
-const GREY = '#E9E9EC';
-const DOWN = '#C13550';
-const UP = '#1F7A55';
-const SERIF = 'Georgia, "Times New Roman", serif';
+const INK = 'var(--color-purple-800)';
+const RULE = 'var(--color-gray-300)';
+const BORDER = 'var(--color-gray-400)';
+const FAVORABLE = 'var(--color-green-300)';
+const NEUTRAL = 'var(--color-gray-300)';
+const UNFAVORABLE = 'var(--color-red-300)';
+const POSITIVE = 'var(--color-green-500)';
+const NEGATIVE = 'var(--color-red-500)';
+const LINK = 'var(--color-blue-500)';
+const RADIUS = 'var(--border-solid-border-radius)';
+// Culture Amp's page titles are set in Tiempos Headline
+const SERIF = '"Tiempos Headline", Georgia, "Times New Roman", serif';
+const EASE = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
 
 type DrawerView = 'closed' | 'overview' | 'focus' | 'spread';
 
+// What the drawer is about: the Engagement key factor, or one of the question tiles
+type Subject = { id: string; title: string; factor?: string; split: Split; delta: number };
+
+function subjectFor(id: string, report: ReportData): Subject | null {
+  if (id === 'engagement') return { id, title: 'Engagement', split: report.split, delta: report.delta };
+  const [group, index] = id.split(':');
+  const item = (group === 'well' ? report.doingWell : report.opportunities)[Number(index)];
+  return item ? { id, title: item.title, factor: item.factor, split: item.split, delta: item.delta } : null;
+}
+
 /* ----------------------------- Small parts ----------------------------- */
 
-function Bar({ fav, neu, unf, all = false, height = 14 }: { fav: number; neu: number; unf: number; all?: boolean; height?: number }) {
-  const label = (n: number, show: boolean) => (show ? n : null);
+// Favorable / neutral / unfavorable bar. Segment widths ease, so a bar can grow from its loading state.
+function Bar({ split, labels = 'favorable', height = 20 }: { split: Split; labels?: 'favorable' | 'all'; height?: number }) {
+  const [fav, neu, unf] = split;
+  const segment = (value: number, background: string, show: boolean, align: 'end' | 'center') => (
+    <span
+      className={`flex items-center overflow-hidden ${align === 'end' ? 'justify-end pr-2' : 'justify-center'}`}
+      style={{ width: `${value}%`, background, transition: `width 600ms ${EASE}` }}
+    >
+      {show && value >= 6 ? value : null}
+    </span>
+  );
   return (
-    <div className="flex w-full overflow-hidden rounded-[2px] text-[9px] font-semibold" style={{ height, color: INK }}>
-      <span className="flex items-center justify-end pr-1.5" style={{ width: `${fav}%`, background: GREEN }}>
-        {fav}
-      </span>
-      <span className="flex items-center justify-center" style={{ width: `${neu}%`, background: GREY }}>
-        {label(neu, all)}
-      </span>
-      <span className="flex items-center justify-center" style={{ width: `${unf}%`, background: RED }}>
-        {label(unf, all)}
-      </span>
+    <div className="flex w-full overflow-hidden text-[13px] font-semibold leading-none" style={{ height, color: INK, borderRadius: 2 }}>
+      {segment(fav, FAVORABLE, true, 'end')}
+      {segment(neu, NEUTRAL, labels === 'all', 'center')}
+      {segment(unf, UNFAVORABLE, labels === 'all', 'center')}
     </div>
   );
 }
 
+// "↓ 18% Company overall"
 function Delta({ value, label = 'Company overall' }: { value: number; label?: string }) {
   const up = value > 0;
-  const Icon = up ? ArrowUp : ArrowDown;
   return (
-    <div className="flex items-center gap-0.5 text-[8px]" style={{ color: INK }}>
-      <Icon size={9} strokeWidth={2.4} style={{ color: up ? UP : DOWN }} />
-      <span className="font-semibold" style={{ color: up ? UP : DOWN }}>
-        {Math.abs(value)}%
+    <div className="flex items-center gap-1" style={{ color: INK }}>
+      <span className="flex" style={{ color: up ? POSITIVE : NEGATIVE }}>
+        <Icon name={up ? 'arrow_upward' : 'arrow_downward'} isPresentational />
       </span>
-      <span>{label}</span>
+      <Text variant="extra-small" tag="span">
+        <span className="font-semibold" style={{ color: up ? POSITIVE : NEGATIVE }}>
+          {Math.abs(value)}%
+        </span>{' '}
+        {label}
+      </Text>
     </div>
   );
 }
 
-function QuestionCard({ title, factor, bar, delta }: { title: string; factor: string; bar: [number, number, number]; delta: number }) {
+// The small comparison marker beside a drawer bar: the difference, over a short unfavorable bar
+function DeltaMarker({ value }: { value: number }) {
+  const up = value > 0;
   return (
-    <div className="flex flex-col rounded-[4px] border border-[#CFD0D8] bg-white p-2" style={{ color: INK }}>
-      <div className="text-[9.5px] font-semibold leading-[12px]">{title}</div>
-      <div className="mb-auto mt-1 text-[8px]">{factor}</div>
-      <div className="mt-1.5">
-        <Bar fav={bar[0]} neu={bar[1]} unf={bar[2]} height={11} />
-      </div>
-      <div className="mt-1.5">
-        <Delta value={delta} />
-      </div>
+    <div className="flex w-[22px] shrink-0 flex-col items-center gap-1 text-[10px] leading-none" style={{ color: up ? POSITIVE : NEGATIVE }}>
+      {up ? `+${value}` : value}
+      <span className="block h-[7px] w-[14px]" style={{ background: up ? FAVORABLE : UNFAVORABLE }} />
     </div>
   );
 }
 
-function OutlineButton({ children, onClick, className = '' }: { children: ReactNode; onClick?: () => void; className?: string }) {
+// A selectable tile (the Engagement key factor, or a question). Hover, press and selected states follow the
+// product: blue-100 when hovered or selected, blue-200 while pressed, and all three scores show on the bar.
+function Tile({ selected, onSelect, className = '', children }: { selected: boolean; onSelect: () => void; className?: string; children: (active: boolean) => ReactNode }) {
+  const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const active = hovered || pressed;
   return (
     <button
       type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-[5px] border border-[#6B6F7A] bg-white px-2.5 py-1.5 text-[9.5px] text-[#2F2438] transition-colors hover:bg-[#F4F4F5] ${className}`}
+      onClick={onSelect}
+      onPointerDown={() => setPressed(true)}
+      onPointerUp={() => setPressed(false)}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => {
+        setPressed(false);
+        setHovered(false);
+      }}
+      aria-pressed={selected}
+      className={`flex cursor-pointer flex-col p-[11px] text-left transition-colors duration-150 ${className}`}
+      style={{
+        color: INK,
+        borderRadius: RADIUS,
+        border: `1px solid ${selected || pressed ? 'var(--color-blue-400)' : hovered ? 'var(--color-blue-300)' : BORDER}`,
+        background: pressed ? 'var(--color-blue-200)' : selected || hovered ? 'var(--color-blue-100)' : '#fff',
+        boxShadow: selected || pressed ? 'inset 0 0 0 1px var(--color-blue-400)' : undefined,
+      }}
     >
-      {children}
+      {children(active)}
     </button>
   );
 }
 
-function SelectBox({ label, value, width }: { label: string; value: string; width: number }) {
+function QuestionCard({ title, factor, split, delta, selected, onSelect }: { title: string; factor: string; split: Split; delta: number; selected: boolean; onSelect: () => void }) {
   return (
-    <div style={{ width }}>
-      <div className="mb-1 text-[8px] font-semibold" style={{ color: INK }}>
-        {label}
-      </div>
-      <div className="flex items-center justify-between gap-1 whitespace-nowrap rounded-[5px] border border-[#6B6F7A] bg-white px-2 py-[7px] text-[9px]" style={{ color: INK }}>
-        {value}
-        <ChevronDown size={11} />
+    <Tile selected={selected} onSelect={onSelect}>
+      {(active) => (
+        <>
+          <Text variant="small" tag="div">
+            <span className="font-semibold">{title}</span>
+          </Text>
+          <div className="mb-auto mt-1">
+            <Text variant="extra-small">{factor}</Text>
+          </div>
+          <div className="mt-3 w-full">
+            <Bar split={split} labels={active ? 'all' : 'favorable'} height={17} />
+          </div>
+          <div className="mt-1.5">
+            <Delta value={delta} />
+          </div>
+        </>
+      )}
+    </Tile>
+  );
+}
+
+// A read-only stand-in for a Kaizen Select field
+function SelectField({ label, value, width }: { label: string; value: string; width: number }) {
+  return (
+    <div style={{ width, color: INK }}>
+      <Text variant="extra-small" tag="div">
+        <span className="font-semibold">{label}</span>
+      </Text>
+      <div
+        className="mt-1.5 flex h-[36px] items-center justify-between gap-1 whitespace-nowrap bg-white px-3"
+        style={{ border: '1px solid var(--color-gray-500)', borderRadius: RADIUS }}
+      >
+        <span className="min-w-0 truncate">
+          <Text variant="small" tag="span">
+            {value}
+          </Text>
+        </span>
+        <span className="flex shrink-0">
+          <Icon name="expand_more" isPresentational />
+        </span>
       </div>
     </div>
   );
@@ -112,132 +171,185 @@ function SelectBox({ label, value, width }: { label: string; value: string; widt
 
 /* ------------------------------- The page ------------------------------ */
 
-function ReportPage({ open, pressed, selected, onToggle, onPressChange }: { open: boolean; pressed: boolean; selected: boolean; onToggle: () => void; onPressChange: (v: boolean) => void }) {
-  const tabs = ['Summary', 'Insight', 'Participation', 'Questions', 'Heatmap'];
+function ReportPage({
+  report,
+  onReportChange,
+  open,
+  selectedId,
+  onSelect,
+}: {
+  report: ReportData;
+  onReportChange: (name: string) => void;
+  open: boolean;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  // The whole page shifts left and narrows while the drawer is open, rather than sitting underneath it
+  const gutters = { '--pl': open ? '16px' : '59px', '--pr': open ? '24px' : '108px' } as CSSProperties;
+  const row = 'pl-[var(--pl)] pr-[var(--pr)] transition-[padding] duration-300 ease-out';
+
   return (
-    // The whole page shifts left and narrows when the drawer opens, rather than sitting underneath it
-    <div
-      className="min-w-0 flex-1 overflow-hidden"
-      style={{ color: INK }}
-    >
-      <div
-        className="h-full transition-[margin,padding] duration-300 ease-out"
-        style={{ marginLeft: open ? -40 : 0, paddingLeft: 41, paddingRight: open ? 38 : 76 }}
-      >
-        {/* Header */}
-        <div className="-ml-[41px] flex items-center justify-between border-b border-[#E4E4E7] py-[10px] pl-[41px]">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2" style={{ borderColor: '#7DB7E8', color: BLUE }}>
-              <ArrowLeft size={11} strokeWidth={2.4} />
-            </span>
-            <span className="whitespace-nowrap text-[17px] font-medium tracking-tight" style={{ fontFamily: SERIF }}>
-              Report: 2025 Engagement Survey
-            </span>
-            <span className="flex items-center gap-1 rounded-full bg-[#DDF2E8] px-1.5 py-0.5 text-[7.5px]" style={{ color: '#1c4a3a' }}>
-              Live <Radio size={8} />
-            </span>
+    <div className="min-w-0 flex-1 overflow-clip" style={{ ...gutters, color: INK }}>
+      {/* Title bar */}
+      <div className={`flex h-[63px] items-center justify-between ${row}`} style={{ borderBottom: `1px solid ${RULE}` }}>
+        <div className="flex min-w-0 items-center gap-3 transition-[margin] duration-300 ease-out" style={{ marginLeft: open ? -43 : 0 }}>
+          <span
+            className="flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-full transition-opacity duration-200"
+            style={{ border: '2px solid var(--color-blue-300)', color: LINK, opacity: open ? 0 : 1 }}
+          >
+            <Icon name="arrow_back" isPresentational />
+          </span>
+          <span className="whitespace-nowrap text-[24px] font-medium tracking-tight" style={{ fontFamily: SERIF }}>
+            Report: 2025 Engagement Survey
+          </span>
+          <Tag variant="statusLive" size="small">
+            Live
+          </Tag>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 pl-4">
+          <Button variant="secondary" size="small">
+            Take action
+          </Button>
+          <Button variant="primary" size="small" icon={<Icon name="auto_awesome" isPresentational />}>
+            Coach
+          </Button>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className={`flex items-center justify-between ${row}`}>
+        {/* Kaizen Tabs, at the smaller size the reporting pages use */}
+        <div className="-ml-3 [&_[role=tab]]:!px-3 [&_[role=tab]]:!py-[14px] [&_[role=tab]]:!text-[14px] [&_[role=tablist]]:!border-b-0">
+          <Tabs defaultSelectedKey="summary">
+            <TabList aria-label="Report">
+              <Tab id="summary">Summary</Tab>
+              <Tab id="insight">Insight</Tab>
+              <Tab id="participation">Participation</Tab>
+              <Tab id="questions">Questions</Tab>
+              <Tab id="heatmap">Heatmap</Tab>
+            </TabList>
+          </Tabs>
+        </div>
+        {/* Pulled right by the tertiary button's padding, so Export's chevron lines up with the content's right edge */}
+        <div className="-mr-4 flex shrink-0 items-center gap-1">
+          <Button variant="tertiary" size="small" icon={<Icon name="build" isPresentational />}>
+            Configure
+          </Button>
+          <Button variant="tertiary" size="small" icon={<Icon name="expand_more" isPresentational />} iconPosition="end">
+            Export
+          </Button>
+        </div>
+      </div>
+
+      <div className={`flex gap-[24px] pt-[24px] ${row}`}>
+        {/* Report filters */}
+        <div className="w-[168px] shrink-0">
+          {/* Kaizen Select. The report is named by its demographic (here, the department) */}
+          {/* Sized to match the "Compared to" field: 146 x 36, 14px text, a 1px gray-500 border */}
+          <div className="mb-4 w-[146px] [&_[class*=control]]:!min-h-[36px] [&_[class*=control]]:!h-[36px] [&_[class*=control]]:!border [&_[class*=control]]:!border-[var(--color-gray-500)] [&_[class*=control]]:!text-[14px] [&_[class*=singleValue]]:!text-[14px] [&_[class*=menu]]:!w-[200px] [&_label]:!text-[12px] [&_label]:!font-semibold [&_label]:!text-[var(--color-purple-800)]">
+            <Select
+              label="Select report"
+              instanceId="insights-explorer-report"
+              fullWidth
+              isSearchable={false}
+              menuPosition="absolute"
+              options={REPORT_OPTIONS}
+              value={REPORT_OPTIONS.find((o) => o.value === report.name)}
+              onChange={(option: { value: string } | null) => option && onReportChange(option.value)}
+              aria-label="Select report"
+            />
           </div>
-          <div className="flex shrink-0 items-center gap-2 pl-3" style={{ marginRight: open ? 8 : 76 }}>
-            <OutlineButton className="!border-[#2F2438] !text-[10px] !px-3 !py-[7px] font-medium">Take action</OutlineButton>
-            <span className="flex items-center gap-1.5 rounded-[5px] px-3 py-[8px] text-[10px] font-medium text-white" style={{ background: BLUE }}>
-              <Sparkles size={10} /> Coach
-            </span>
+          <div className="flex justify-between">
+            <Text variant="small" tag="span">
+              Participation rate
+            </Text>
+            <Text variant="small" tag="span">
+              <span className="font-semibold">{participationRate(report)}%</span>
+            </Text>
+          </div>
+          <div className="mt-1 flex justify-between">
+            <Text variant="small" tag="span">
+              Responses
+            </Text>
+            <Text variant="small" tag="span">
+              <span className="font-semibold">
+                {report.responses} of {report.invited}
+              </span>
+            </Text>
+          </div>
+          <div className="mt-4">
+            <Button variant="secondary" size="small" icon={<Icon name="add" isPresentational />}>
+              Add filter
+            </Button>
+          </div>
+          <div className="mt-1">
+            <Button variant="tertiary" size="small">
+              Clear all
+            </Button>
           </div>
         </div>
-        <div className="-ml-[41px] flex items-center justify-between border-b border-[#E4E4E7] pl-[41px]">
-          <div className="flex gap-5 text-[9.5px]">
-            {tabs.map((t, i) => (
-              <span key={t} className={`border-t-2 px-1.5 py-[11px] font-medium ${i === 0 ? '' : 'border-transparent'}`} style={i === 0 ? { borderColor: BLUE, color: BLUE } : undefined}>
-                {t}
-              </span>
+
+        {/* The report */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between">
+            <div className="pt-5">
+              <Heading variant="heading-3" tag="h2">
+                Summary
+              </Heading>
+            </div>
+            <SelectField label="Compared to" value="Company overall ..." width={146} />
+          </div>
+
+          <div className="mt-3">
+            <Heading variant="heading-4" tag="h3">
+              Key factors
+            </Heading>
+          </div>
+          <Tile selected={selectedId === 'engagement'} onSelect={() => onSelect('engagement')} className="mt-3 w-full">
+            {(active) => (
+              <>
+                <Text variant="small" tag="div">
+                  <span className="font-semibold">Engagement</span>
+                </Text>
+                <div className="mt-2 w-full">
+                  <Bar split={report.split} labels={active ? 'all' : 'favorable'} height={17} />
+                </div>
+                <div className="mt-1.5">
+                  <Delta value={report.delta} />
+                </div>
+              </>
+            )}
+          </Tile>
+
+          <div className="mt-7">
+            <Heading variant="heading-4" tag="h3">
+              What you’re doing well
+            </Heading>
+          </div>
+          <div className="mt-1">
+            <Text variant="small">Celebrate success with your highest favorable scoring questions.</Text>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-[10px]">
+            {report.doingWell.map((item, i) => (
+              <QuestionCard key={i} {...item} selected={selectedId === `well:${i}`} onSelect={() => onSelect(`well:${i}`)} />
             ))}
           </div>
-          <div className="flex items-center gap-3 whitespace-nowrap text-[8.5px]" style={{ color: BLUE, marginRight: open ? 8 : 76 }}>
-            <span className="flex items-center gap-1">
-              <Wrench size={9} /> Configure
-            </span>
-            <span className="flex items-center gap-0.5">
-              Export <ChevronDown size={10} />
-            </span>
-          </div>
-        </div>
 
-        <div className="flex gap-6 pt-[34px]">
-          {/* Filters */}
-          <div className="w-[120px] shrink-0 text-[8px] leading-[11px]">
-            <div className="mb-1 font-semibold">Select report</div>
-            <div className="mb-3 pl-2.5">Department Report: Customer Support</div>
-            <div className="mb-1.5 flex justify-between">
-              <span>Participation rate</span>
-              <b>100%</b>
-            </div>
-            <div className="flex justify-between">
-              <span>Responses</span>
-              <b>14 of 14</b>
-            </div>
-            <OutlineButton className="mt-4 w-full justify-center !border-[#6B6F7A] !py-[6px]">
-              <Plus size={10} /> Add filter
-            </OutlineButton>
-            <div className="mt-3 pl-3">Clear all</div>
+          <div className="mt-7">
+            <Heading variant="heading-4" tag="h3">
+              Your top opportunities
+            </Heading>
+          </div>
+          <div className="mt-1">
+            <Text variant="small">Based on your results, Culture Amp’s Focus Agent recommends these areas with the most potential for positive change.</Text>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-[10px]">
+            {report.opportunities.map((item, i) => (
+              <QuestionCard key={i} {...item} selected={selectedId === `opp:${i}`} onSelect={() => onSelect(`opp:${i}`)} />
+            ))}
           </div>
 
-          {/* Report */}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between">
-              <h2 className="text-[17px] font-semibold tracking-tight">Summary</h2>
-              <SelectBox label="Compared to" value="Company overall ..." width={112} />
-            </div>
-
-            <h3 className="mt-[14px] text-[12px] font-semibold">Key factors</h3>
-            <button
-              type="button"
-              onClick={onToggle}
-              onPointerDown={() => onPressChange(true)}
-              onPointerUp={() => onPressChange(false)}
-              onPointerLeave={() => onPressChange(false)}
-              aria-pressed={selected}
-              className="mt-2 block w-full cursor-pointer rounded-[4px] border p-2 text-left transition-colors duration-150 hover:bg-[#F2FAFF]"
-              style={{
-                background: pressed ? '#BDE2F5' : selected ? '#E6F6FF' : '#fff',
-                borderColor: selected || pressed ? '#7DB7E8' : '#CFD0D8',
-              }}
-            >
-              <div className="text-[9.5px] font-semibold">Engagement</div>
-              <div className="mt-1.5">
-                <Bar fav={51} neu={12} unf={37} all={pressed} height={11} />
-              </div>
-              <div className="mt-1.5">
-                <Delta value={-18} />
-              </div>
-            </button>
-
-            <h3 className="mt-[22px] text-[12px] font-semibold">What you’re doing well</h3>
-            <p className="mt-1 text-[8.5px]">Celebrate success with your highest favorable scoring questions.</p>
-            <div className="mt-2 grid grid-cols-3 gap-[9px]">
-              <QuestionCard title="I am able to arrange time out from work when I need to" factor="Work & Life Blend" bar={[93, 0, 7]} delta={5} />
-              <QuestionCard title="My job performance is evaluated fairly" factor="Feedback & Recognition" bar={[93, 0, 7]} delta={14} />
-              <QuestionCard title="Our physical workspace is enjoyable to work in" factor="Enablement" bar={[93, 0, 7]} delta={1} />
-            </div>
-
-            <h3 className="mt-[22px] text-[12px] font-semibold">Your top opportunities</h3>
-            <p className="mt-1 text-[8.5px]">Based on your results, Culture Amp’s Focus Agent recommends these areas with the most potential for positive change.</p>
-            <div className="mt-2 grid grid-cols-3 gap-[9px]">
-              <QuestionCard title="Automated Support Environment is a great company for me to make a contribution to my development" factor="Learning & Development" bar={[50, 14, 36]} delta={-26} />
-              <QuestionCard title="The leaders at Automated Support Environment have communicated a vision that motivates me" factor="Leadership" bar={[43, 28, 29]} delta={-27} />
-              <QuestionCard title="The leaders at Automated Support Environment keep people informed about what is happening" factor="Leadership" bar={[43, 28, 29]} delta={-29} />
-            </div>
-
-            <div className="mt-5 flex items-end justify-between pb-3">
-              <div className="flex items-center gap-1.5 text-[8.5px] font-medium" style={{ color: BLUE }}>
-                Color setting:
-                <span className="inline-block h-2.5 w-2.5 rounded-[2px]" style={{ background: GREEN }} />
-                <span className="inline-block h-2.5 w-2.5 rounded-[2px]" style={{ background: RED }} />
-                <span style={{ color: INK }}>Green/Red</span>
-                <ChevronDown size={10} style={{ color: INK }} />
-              </div>
-              <SelectBox label="Language" value="English (US Language)" width={112} />
-            </div>
-          </div>
+          <div className="pb-6" />
         </div>
       </div>
     </div>
@@ -246,142 +358,212 @@ function ReportPage({ open, pressed, selected, onToggle, onPressChange }: { open
 
 /* ------------------------------- The drawer ------------------------------ */
 
-function DrawerShell({ title, onBack, onClose, children }: { title: string; onBack?: () => void; onClose: () => void; children: ReactNode }) {
+// `subtitle` is the factor a question belongs to. A factor has none.
+function DrawerShell({ title, subtitle, onBack, onClose, children }: { title: string; subtitle?: string; onBack?: () => void; onClose: () => void; children: ReactNode }) {
   return (
-    <aside className="flex h-full shrink-0 flex-col overflow-hidden border-l border-[#E4E4E7] bg-white text-[8.5px] leading-[12px]" style={{ width: DRAWER_WIDTH, color: INK }}>
-      <div className="border-b border-[#E4E4E7] px-3 pb-2.5 pt-2.5">
+    <aside className="flex shrink-0 flex-col overflow-clip bg-white" style={{ contain: 'size', width: DRAWER_WIDTH, borderLeft: `1px solid ${RULE}`, color: INK }}>
+      <div className="px-4 pb-3 pt-2" style={{ borderBottom: `1px solid ${RULE}` }}>
         <div className="flex items-center justify-between">
           {onBack ? (
-            <button type="button" onClick={onBack} className="-ml-1 flex items-center gap-1 rounded px-1 py-0.5 text-[9px] transition-colors hover:bg-[#BDE2F5]">
-              <ArrowLeft size={10} /> Back
-            </button>
+            <div className="-ml-2">
+              <Button variant="tertiary" size="small" icon={<Icon name="arrow_back" isPresentational />} onPress={onBack}>
+                Back
+              </Button>
+            </div>
           ) : (
-            <span className="text-[12.5px] font-semibold leading-[16px]">{title}</span>
+            <div className="pt-1">
+              <Heading variant="heading-4" tag="h4">
+                {title}
+              </Heading>
+            </div>
           )}
-          <div className="flex items-center gap-3">
-            <CloudDownload size={12} strokeWidth={2.2} />
-            <button type="button" onClick={onClose} aria-label="Close" className="-m-1 rounded p-1 transition-colors hover:bg-[#F4F4F5]">
-              <X size={12} strokeWidth={2.2} />
-            </button>
+          <div className="-mr-2 flex items-center">
+            <Button variant="tertiary" size="small" hasHiddenLabel icon={<Icon name="cloud_download" isPresentational />}>
+              Download
+            </Button>
+            <Button variant="tertiary" size="small" hasHiddenLabel icon={<Icon name="close" isPresentational />} onPress={onClose}>
+              Close
+            </Button>
           </div>
         </div>
-        {onBack && <div className="mt-1 text-[12.5px] font-semibold leading-[16px]">{title}</div>}
-        <div className="mt-0.5 text-[8px]">Engagement / Department Report: Customer Support</div>
+        {onBack && (
+          <Heading variant="heading-4" tag="h4">
+            {title}
+          </Heading>
+        )}
+        {subtitle && (
+          <div className="mt-0.5">
+            <Text variant="extra-small">{subtitle}</Text>
+          </div>
+        )}
       </div>
-      <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+      <div className="min-h-0 flex-1 overflow-clip">{children}</div>
     </aside>
   );
 }
 
-function Skeleton({ width }: { width: string }) {
-  return <div className="h-[10px] animate-pulse rounded-full bg-[#E4E4E7]" style={{ width }} />;
-}
-
-function DrawerLink({ title, children, onClick }: { title: string; children: ReactNode; onClick: () => void }) {
+function Section({ children, rule = true }: { children: ReactNode; rule?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-start justify-between gap-3 border-b border-[#E4E4E7] px-3 py-2.5 text-left transition-colors hover:bg-[#F2FAFF]">
-      <span>
-        <span className="block text-[9.5px] font-semibold">{title}</span>
-        <span className="mt-1 block">{children}</span>
-      </span>
-      <ArrowRight size={12} className="mt-2 shrink-0" />
-    </button>
-  );
-}
-
-function Overview({ loading, onNavigate }: { loading: boolean; onNavigate: (v: 'focus' | 'spread') => void }) {
-  return (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-[#E4E4E7] px-3 py-2.5">
-        <div className="text-[9.5px] font-semibold">Participation rate and favorable score</div>
-        {loading ? (
-          <div className="mt-2.5 space-y-3">
-            <Skeleton width="62%" />
-            <Skeleton width="96%" />
-          </div>
-        ) : (
-          <>
-            <div className="mt-1.5">Participation rate: 100% (14 of 14)</div>
-            <div className="mt-2 flex items-end gap-2">
-              <div className="flex-1">
-                <Bar fav={51} neu={12} unf={37} all height={11} />
-              </div>
-              <div className="flex flex-col items-center gap-0.5 text-[7px]" style={{ color: DOWN }}>
-                -18
-                <span className="block h-[5px] w-2.5" style={{ background: RED }} />
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-      <div className="border-b border-[#E4E4E7] px-3 py-2.5">
-        <div className="text-[9.5px] font-semibold">Trend</div>
-        <div className="mt-2 flex gap-1.5">
-          <Info size={10} className="mt-px shrink-0" style={{ color: BLUE }} />
-          <div>
-            <div className="font-semibold">Trend unavailable for live surveys</div>
-            <div className="mt-1">Trend will be available once the survey is closed</div>
-          </div>
-        </div>
-      </div>
-      {!loading && (
-        <div>
-          <DrawerLink title="Recommended focus areas" onClick={() => onNavigate('focus')}>
-            Focus areas are recommended to prioritize actions for improvement. They are based on the questions impact on the outcome measure, favorable score and comparison to benchmarks
-          </DrawerLink>
-          <DrawerLink title="Spread of scores by demographic" onClick={() => onNavigate('spread')}>
-            Demographics with the largest spread of favorable scores
-          </DrawerLink>
-        </div>
-      )}
-      <div className="flex justify-end px-3 pt-3">
-        <OutlineButton>
-          View factor insight <ExternalLink size={10} />
-        </OutlineButton>
-      </div>
+    <div className="px-4 py-4" style={rule ? { borderBottom: `1px solid ${RULE}` } : undefined}>
+      {children}
     </div>
   );
 }
 
-const FOCUS_AREAS: { impact: string; question: string; factor: string; bar: [number, number, number]; delta: number }[] = [
-  { impact: 'High', question: 'Automated Support Environment is a great company for me to make a contribution to my development', factor: 'Learning & Development', bar: [50, 14, 36], delta: -26 },
-  { impact: 'High', question: 'The leaders at Automated Support Environment have communicated a vision that motivates me', factor: 'Leadership', bar: [43, 28, 29], delta: -27 },
-  { impact: 'Medium', question: 'The leaders at Automated Support Environment keep people informed about what is happening', factor: 'Leadership', bar: [43, 28, 29], delta: -29 },
-];
+function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <Text variant="small" tag="div">
+      <span className="font-semibold">{children}</span>
+    </Text>
+  );
+}
 
-function FocusAreas() {
+// `joinBelow` / `joinAbove` drop the 8px inset on that edge, so two links stack with no space between them
+function DrawerLink({
+  title,
+  children,
+  onClick,
+  divider = true,
+  joinBelow = false,
+  joinAbove = false,
+}: {
+  title: string;
+  children: ReactNode;
+  onClick: () => void;
+  divider?: boolean;
+  joinBelow?: boolean;
+  joinAbove?: boolean;
+}) {
+  return (
+    // The hover fill (Kaizen gray-200, 8px radius) sits 8px inside the row's dividers
+    <div className={`px-2 ${joinAbove ? 'pt-0' : 'pt-2'} ${joinBelow ? 'pb-0' : 'pb-2'}`} style={divider ? { borderBottom: `1px solid ${RULE}` } : undefined}>
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center justify-between gap-4 rounded-[8px] px-2 py-2 text-left transition-colors duration-150 hover:bg-[var(--color-gray-200)]"
+      style={{ color: INK }}
+    >
+      <span>
+        <SectionTitle>{title}</SectionTitle>
+        <span className="mt-1 block">
+          <Text variant="extra-small">{children}</Text>
+        </span>
+      </span>
+      <span className="flex shrink-0">
+        <Icon name="arrow_forward" isPresentational />
+      </span>
+    </button>
+    </div>
+  );
+}
+
+function Overview({ report, subject, loading, onNavigate }: { report: ReportData; subject: Subject; loading: boolean; onNavigate: (v: 'focus' | 'spread') => void }) {
+  const isFactor = subject.id === 'engagement';
+  const data = isFactor ? report.trend : questionTrend(subject.split);
+  const trend = buildSeries(data.favorable, data.neutral);
   return (
     <div>
-      <p className="border-b border-[#E4E4E7] px-3 py-2.5">
-        Focus areas are based on the question’s impact on the outcome measure, favorable score and comparison to benchmarks
-      </p>
-      <div className="px-3 py-2.5">
-        <div className="text-[9px] font-semibold">Showing impact on Engagement for company overall</div>
-        <p className="mt-1">
-          Impact is calculated for groups with 25 or more responses.{' '}
-          <span className="underline" style={{ color: BLUE }}>
-            fewer responses provides an unreliable impact rating <ExternalLink size={8} className="inline" />
-          </span>
-          . The impact rating displayed here is based on the company overall, but the other results are based on the applied filters.
-        </p>
-        <div className="mt-2 divide-y divide-[#E4E4E7]">
-          {FOCUS_AREAS.map((f) => (
-            <div key={f.question} className="flex gap-2.5 py-2.5">
-              <div className="flex w-[24px] shrink-0 flex-col items-center gap-0.5 text-[7px]">
-                <span className="mt-1 block h-[7px] w-[15px] rounded-full bg-[#BDBDC5]" />
+      <Section>
+        <SectionTitle>{isFactor ? 'Participation rate and favorable score' : 'Favorable score'}</SectionTitle>
+        {loading ? (
+          <div className="mt-3">
+            <LoadingParagraph isAnimated width={45} />
+            <LoadingParagraph isAnimated width={90} noBottomMargin />
+          </div>
+        ) : (
+          <>
+            {isFactor && (
+              <div className="mt-1">
+                <Text variant="extra-small">
+                  Participation rate: {participationRate(report)}% ({report.responses} of {report.invited})
+                </Text>
+              </div>
+            )}
+            <div className={isFactor ? 'mt-2' : 'mt-3'}>
+              <Bar split={subject.split} labels="all" height={17} />
+            </div>
+            <div className="mt-1.5">
+              <Delta value={subject.delta} />
+            </div>
+          </>
+        )}
+      </Section>
+      <Section rule={!loading}>
+        <SectionTitle>Trend</SectionTitle>
+        <div className="mt-3">
+          <TrendChart fluid series={trend} />
+        </div>
+        <div className="mt-2">
+          <Legend small />
+        </div>
+      </Section>
+      {!loading && (
+        <>
+          {isFactor && (
+            <DrawerLink title="Recommended focus areas" onClick={() => onNavigate('focus')} divider={false} joinBelow>
+              Focus areas are recommended to prioritize actions for improvement. They are based on the questions impact on the outcome measure, favorable score and comparison to benchmarks
+            </DrawerLink>
+          )}
+          <DrawerLink title="Spread of scores by demographic" onClick={() => onNavigate('spread')} joinAbove={isFactor}>
+            Demographics with the largest spread of favorable scores
+          </DrawerLink>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Impact rating: a pill that fills further for a higher impact
+function ImpactIcon({ impact }: { impact: FocusArea['impact'] }) {
+  return (
+    <span className="relative block h-[11px] w-[20px] rounded-full" style={{ background: 'var(--color-gray-300)' }}>
+      <span
+        className="absolute inset-y-0 left-0 rounded-full"
+        style={{ width: impact === 'High' ? '70%' : '50%', background: 'var(--color-gray-500)' }}
+      />
+    </span>
+  );
+}
+
+function FocusAreas({ report }: { report: ReportData }) {
+  // The bars load as a grey placeholder, then grow into the results
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div>
+      <Section>
+        <Text variant="extra-small">Focus areas are based on the question’s impact on the outcome measure, favorable score and comparison to benchmarks</Text>
+      </Section>
+      <div className="px-4 pt-4">
+        <SectionTitle>Showing impact on Engagement for company overall</SectionTitle>
+        <div className="mt-1">
+          <Text variant="extra-small">
+            Impact is calculated for groups with 25 or more responses as{' '}
+            <span className="underline" style={{ color: LINK }}>
+              fewer responses provides an unreliable impact rating
+            </span>
+            . The impact rating displayed here is based on the company overall, but the other results are based on the applied filters.
+          </Text>
+        </div>
+        <div className="mt-2">
+          {report.focusAreas.map((f, i) => (
+            <div key={i} className="flex gap-3 py-3" style={i ? { borderTop: `1px solid ${RULE}` } : undefined}>
+              <div className="flex w-[34px] shrink-0 flex-col items-center gap-1 pt-1 text-[10px]">
+                <ImpactIcon impact={f.impact} />
                 {f.impact}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[8.5px] leading-[11px]">{f.question}</div>
-                <div className="mt-0.5 text-[7.5px]">{f.factor}</div>
-                <div className="mt-1.5 flex items-center gap-2">
+                <Text variant="extra-small">{f.title}</Text>
+                <div className="mt-0.5 text-[10px]">{f.factor}</div>
+                <div className="mt-2 flex items-end gap-2">
                   <div className="flex-1">
-                    <Bar fav={f.bar[0]} neu={f.bar[1]} unf={f.bar[2]} all height={11} />
+                    <Bar split={ready ? f.split : [0, 100, 0]} labels="all" height={17} />
                   </div>
-                  <div className="flex flex-col items-center gap-0.5 text-[7px]" style={{ color: DOWN }}>
-                    {f.delta}
-                    <span className="block h-[5px] w-2.5" style={{ background: RED }} />
-                  </div>
+                  <DeltaMarker value={f.delta} />
                 </div>
               </div>
             </div>
@@ -392,23 +574,21 @@ function FocusAreas() {
   );
 }
 
-function Spread() {
-  const rows = [
-    ['Gender', '51% (Group: Woman)'],
-    ['Manager Name', '51% (Group: All Results)'],
-    ['Remote Status', '49% (Group: Hybrid)'],
-  ];
+function Spread({ report }: { report: ReportData }) {
+  const rows = report.spread;
   return (
-    <div className="px-3 py-2.5">
-      <p className="mb-3">Demographics with the largest spread of favorable scores</p>
-      <div className="divide-y divide-[#E4E4E7]">
-        {rows.map(([name, value]) => (
-          <div key={name} className="py-2.5 first:pt-0">
-            <div className="text-[9.5px] font-semibold">{name}</div>
-            <div className="mt-1">{value}</div>
+    <div>
+      <Section rule={false}>
+        <Text variant="extra-small">Demographics with the largest spread of favorable scores</Text>
+      </Section>
+      {rows.map(([name, value]) => (
+        <div key={name} className="mx-4 py-3" style={{ borderBottom: `1px solid ${RULE}` }}>
+          <SectionTitle>{name}</SectionTitle>
+          <div className="mt-1">
+            <Text variant="extra-small">{value}</Text>
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -417,10 +597,15 @@ function Spread() {
 
 export default function InsightsExplorerPanel() {
   const ref = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.8);
+  const [scale, setScale] = useState(0.6);
+  // The page is as tall as its content (24px below the last tiles), so measure it rather than fix it
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(900);
   const [view, setView] = useState<DrawerView>('closed');
   const [loading, setLoading] = useState(false);
-  const [pressed, setPressed] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [reportName, setReportName] = useState(REPORT_DATA[0].name);
+  const report = REPORT_DATA.find((r) => r.name === reportName) ?? REPORT_DATA[0];
   const loadTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
@@ -430,7 +615,15 @@ export default function InsightsExplorerPanel() {
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
-    return () => observer.disconnect();
+    const canvas = canvasRef.current;
+    const measure = () => canvas && setHeight(canvas.offsetHeight);
+    measure();
+    const heightObserver = new ResizeObserver(measure);
+    if (canvas) heightObserver.observe(canvas);
+    return () => {
+      observer.disconnect();
+      heightObserver.disconnect();
+    };
   }, []);
 
   useEffect(() => () => clearTimeout(loadTimer.current), []);
@@ -439,35 +632,41 @@ export default function InsightsExplorerPanel() {
     clearTimeout(loadTimer.current);
     setLoading(false);
     setView('closed');
+    setSelectedId(null);
   };
 
-  // Opening the drawer shows its loading state first, as the product does
-  const toggle = () => {
-    if (view !== 'closed') return close();
+  // Selecting a tile opens the drawer for it, or switches it to that tile. Selecting the open tile closes it.
+  // The drawer shows its loading state first, as the product does.
+  const select = (id: string) => {
+    if (selectedId === id && view !== 'closed') return close();
+    clearTimeout(loadTimer.current);
+    setSelectedId(id);
     setView('overview');
     setLoading(true);
     loadTimer.current = setTimeout(() => setLoading(false), 700);
   };
 
   const open = view !== 'closed';
+  const subject = selectedId ? subjectFor(selectedId, report) : null;
 
   return (
-    <div ref={ref} className="relative w-full overflow-hidden rounded-lg bg-white" style={{ height: HEIGHT * scale }}>
-      <div className="flex" style={{ width: WIDTH, height: HEIGHT, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-        <ReportPage open={open} pressed={pressed} selected={open} onToggle={toggle} onPressChange={setPressed} />
-        {view === 'overview' && (
-          <DrawerShell title="Insights overview" onClose={close}>
-            <Overview loading={loading} onNavigate={setView} />
+    <div ref={ref} className="kaizen-scope relative w-full overflow-clip rounded-lg bg-white" style={{ height: height * scale }}>
+      {/* As wide as the card at this scale (not a fixed 1140), so the bars and rules always reach its edges */}
+      <div ref={canvasRef} className="flex bg-white" style={{ width: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+        <ReportPage report={report} onReportChange={setReportName} open={open} selectedId={selectedId} onSelect={select} />
+        {view === 'overview' && subject && (
+          <DrawerShell title={subject.title} subtitle={subject.factor} onClose={close}>
+            <Overview report={report} subject={subject} loading={loading} onNavigate={setView} />
           </DrawerShell>
         )}
         {view === 'focus' && (
-          <DrawerShell title="Recommended focus areas" onBack={() => setView('overview')} onClose={close}>
-            <FocusAreas />
+          <DrawerShell title="Recommended focus areas" subtitle={subject?.factor} onBack={() => setView('overview')} onClose={close}>
+            <FocusAreas report={report} />
           </DrawerShell>
         )}
         {view === 'spread' && (
-          <DrawerShell title="Spread of scores by demographic" onBack={() => setView('overview')} onClose={close}>
-            <Spread />
+          <DrawerShell title="Spread of scores by demographic" subtitle={subject?.factor} onBack={() => setView('overview')} onClose={close}>
+            <Spread report={report} />
           </DrawerShell>
         )}
       </div>

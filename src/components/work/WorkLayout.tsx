@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-export type WorkLayout = 'list' | 'grid' | 'bands' | 'index' | 'blend';
+export type WorkLayout = 'list' | 'grid' | 'bands' | 'index' | 'blend' | 'stack' | 'zigzag' | 'cards' | 'feature' | 'scroll';
 
 export const WORK_LAYOUTS: { id: WorkLayout; label: string }[] = [
   { id: 'list', label: 'List' },
@@ -10,14 +10,19 @@ export const WORK_LAYOUTS: { id: WorkLayout; label: string }[] = [
   { id: 'bands', label: 'Bands' },
   { id: 'index', label: 'Index' },
   { id: 'blend', label: 'Blend' },
+  { id: 'stack', label: 'Stack' },
+  { id: 'zigzag', label: 'Zigzag' },
+  { id: 'cards', label: 'Cards' },
+  { id: 'feature', label: 'Feature' },
+  { id: 'scroll', label: 'Scroll' },
 ];
 
 const isLayout = (value: string | null): value is WorkLayout => WORK_LAYOUTS.some((l) => l.id === value);
 
-// Blend is the home page's main view. The other layouts are still built: add ?work=list (or grid, bands,
-// index) to the address to see one. The visible LayoutSwitcher is not rendered for now.
+// List is the home page's main view. The other layouts are still built: add ?work=list (or grid, bands,
+// index, blend, stack, zigzag, cards, feature, scroll) to the address to see one. The visible LayoutSwitcher is not rendered for now.
 export function useWorkLayout(): [WorkLayout, (layout: WorkLayout) => void] {
-  const [layout, setLayoutState] = useState<WorkLayout>('blend');
+  const [layout, setLayoutState] = useState<WorkLayout>('list');
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {

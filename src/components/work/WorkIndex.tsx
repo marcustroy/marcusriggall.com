@@ -76,7 +76,7 @@ export default function WorkIndex() {
                       isActive ? 'translate-y-0 opacity-100 delay-100' : 'translate-y-6 opacity-0'
                     }`}
                   >
-                    <div className="aspect-[660/395] overflow-hidden rounded-t-xl border border-b-0 border-[var(--color-gray-400)] bg-white">
+                    <div className={project.id === 'insights-explorer' ? 'overflow-hidden theme-light' : 'aspect-[660/395] overflow-hidden rounded-t-xl border border-b-0 border-[var(--color-gray-400)] bg-white'}>
                       <ProjectPreview id={project.id} />
                     </div>
                   </div>

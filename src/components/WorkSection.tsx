@@ -13,6 +13,7 @@ import WorkGrid from './work/WorkGrid';
 import WorkBands from './work/WorkBands';
 import WorkIndex from './work/WorkIndex';
 import WorkBlend from './work/WorkBlend';
+import { WorkStack, WorkZigzag, WorkCards, WorkFeature, WorkScroll } from './work/WorkOptions';
 
 interface WorkItem {
   id: string;
@@ -294,6 +295,11 @@ export default function WorkSection() {
         {layout === 'bands' && <WorkBands />}
         {layout === 'index' && <WorkIndex />}
         {layout === 'blend' && <WorkBlend />}
+        {layout === 'stack' && <WorkStack />}
+        {layout === 'zigzag' && <WorkZigzag />}
+        {layout === 'cards' && <WorkCards />}
+        {layout === 'feature' && <WorkFeature />}
+        {layout === 'scroll' && <WorkScroll />}
 
         {/* List: mobile is a stacked list */}
         {layout === 'list' && (
