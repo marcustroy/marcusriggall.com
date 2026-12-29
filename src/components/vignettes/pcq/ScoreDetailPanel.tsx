@@ -74,9 +74,27 @@ const CHART = { width: 420, height: 250, left: 46, right: 410, top: 16, bottom: 
 const chartX = (i: number) => CHART.left + (i / (TREND_POINTS - 1)) * (CHART.right - CHART.left) - (i === TREND_POINTS - 1 ? 6 : 0) + (i === 0 ? 6 : 0);
 const chartY = (value: number) => CHART.bottom - (value / 100) * (CHART.bottom - CHART.top);
 
+// Each point in the trend is a survey. Names step through the months between the labelled dates.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_ANCHORS = [
+  { index: 0, month: 2024 * 12 + 4 },
+  { index: 5, month: 2025 * 12 + 7 },
+  { index: 11, month: 2026 * 12 + 9 },
+];
+function surveyName(i: number) {
+  const hi = MONTH_ANCHORS.findIndex((a) => a.index >= i);
+  const a = MONTH_ANCHORS[Math.max(hi - 1, 0)];
+  const b = MONTH_ANCHORS[Math.max(hi, 1)];
+  const month = Math.round(a.month + ((i - a.index) / (b.index - a.index)) * (b.month - a.month));
+  return `Engagement Survey (${MONTHS[month % 12]} ${Math.floor(month / 12)})`;
+}
+
 function TrendChart({ series }: { series: ReturnType<typeof detailsFor>['series'] }) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const card = hovered === null ? null : series[hovered];
   return (
     <>
+      <div className="relative">
       <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} className="mt-3 w-full" role="img" aria-label="Trend in favorable, neutral and unfavorable scores">
         {[0, 25, 50, 75, 100].map((tick) => (
           <g key={tick}>
@@ -107,11 +125,48 @@ function TrendChart({ series }: { series: ReturnType<typeof detailsFor>['series'
               points={series.map((entry, i) => `${chartX(i)},${chartY(entry[s.key])}`).join(' ')}
             />
             {series.map((entry, i) => (
-              <circle key={i} cx={chartX(i)} cy={chartY(entry[s.key])} r="4" fill="white" stroke={s.color} strokeWidth="2" />
+              <circle
+                key={i}
+                cx={chartX(i)}
+                cy={chartY(entry[s.key])}
+                r={hovered === i ? 5 : 4}
+                fill="white"
+                stroke={s.color}
+                strokeWidth="2"
+                tabIndex={0}
+                aria-label={`${surveyName(i)}: ${entry.favourable}% favorable, ${entry.neutral}% neutral, ${entry.unfavourable}% unfavorable`}
+                onMouseEnter={() => setHovered(i)}
+                onMouseLeave={() => setHovered(null)}
+                onFocus={() => setHovered(i)}
+                onBlur={() => setHovered(null)}
+                className="cursor-pointer outline-none"
+              />
             ))}
           </g>
         ))}
+        {hovered !== null && (
+          <line x1={chartX(hovered)} x2={chartX(hovered)} y1={CHART.top} y2={CHART.bottom} stroke="var(--color-gray-400)" strokeWidth="1" strokeDasharray="3 3" style={{ pointerEvents: 'none' }} />
+        )}
       </svg>
+      {card && hovered !== null && (
+        <div
+          className="pointer-events-none absolute z-10 w-[200px] rounded-xl bg-[var(--color-white)] px-3 py-2.5 text-[11px] leading-snug shadow-[0_6px_20px_-4px_rgba(0,0,0,0.3)]"
+          style={{
+            left: `${clamp((chartX(hovered) / CHART.width) * 100, 25, 75)}%`,
+            top: `${(chartY(card.favourable) / CHART.height) * 100}%`,
+            transform: 'translate(-50%, calc(-100% - 14px))',
+          }}
+        >
+          <p className="m-0 font-semibold">{surveyName(hovered)}</p>
+          {SERIES.map((s) => (
+            <p key={s.key} className="m-0 mt-1 flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-full border-2 bg-white" style={{ borderColor: s.color }} />
+              {s.label}: {card[s.key]}%
+            </p>
+          ))}
+        </div>
+      )}
+      </div>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[12px]">
         {SERIES.map((s) => (
           <span key={s.key} className="inline-flex items-center gap-1.5">

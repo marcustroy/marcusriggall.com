@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, type Transition } from 'framer-motion';
 import { Button, Heading, Icon, Menu, MenuPopover, MenuTrigger } from '@kaizen/components';
 import { useKaizenPortal } from '@/lib/useKaizenPortal';
@@ -250,9 +251,15 @@ interface PcqPanelProps {
   showcase?: boolean;
   /** Coach and the score detail open in a column beside the chart, inside one bordered card, instead of floating over it. */
   sideBySide?: boolean;
+  /** No outer border, and no padding at the sides, so the panel lines up with the page content around it. */
+  flush?: boolean;
+  /** With sideBySide: show the side panel in this element, beside the whole page, instead of inside the card. */
+  sidePortal?: HTMLElement | null;
+  /** Called with the width the side panel needs (0 when closed), so the page can make room for it. */
+  onSideChange?: (width: number) => void;
 }
 
-export default function PcqPanel({ className = '', stage, showcase = false, sideBySide = false }: PcqPanelProps) {
+export default function PcqPanel({ className = '', stage, showcase = false, sideBySide = false, flush = false, sidePortal = null, onSideChange }: PcqPanelProps) {
   const reducedMotion = useReducedMotion();
   const staged = stage !== undefined;
   const [demographicId, setDemographicId] = useState<DemographicId>('department');
@@ -559,14 +566,19 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
   // On tablets and phones there is no room for a column beside the chart, so the panel opens over it instead.
   const narrow = useMediaQuery('(max-width: 1023px)');
   const columnPanel = sideBySide && !narrow;
-  const shrinks = sideOpen && !staged && !(sideBySide && narrow);
+  // With a portal the page makes room for the panel, so the card itself doesn't shrink.
+  const portalActive = sideBySide && !!sidePortal;
+  const shrinks = sideOpen && !staged && !(sideBySide && narrow) && !portalActive;
+  useEffect(() => {
+    onSideChange?.(portalActive && sideOpen && !narrow ? sideWidth : 0);
+  }, [onSideChange, portalActive, sideOpen, sideWidth, narrow]);
   const overlap = columnPanel ? 0 : PANEL_OVERLAP;
   const cardWidth = shrinks ? `calc(100% - ${sideWidth - overlap}px)` : '100%';
   const springTransition = reducedMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 220, damping: 30 };
 
   return (
     <div ref={rootRef} onPointerDownCapture={cancelAuto} className={`kaizen-scope relative w-full ${
-        columnPanel ? 'rounded-xl border border-[var(--color-gray-300)] bg-[var(--color-white)]' : ''
+        columnPanel ? `rounded-xl bg-[var(--color-white)] ${flush ? '' : 'border border-[var(--color-gray-300)]'}` : ''
       } ${className}`}
     >
     <div
@@ -575,7 +587,7 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
         // Case study: the same size on every step, short enough to sit in the viewport with room above and below.
         staged ? 'flex h-[min(540px,calc(100vh-280px))] min-h-[440px] flex-col border border-[var(--color-gray-400)]' : ''
       } ${columnPanel ? (shrinks ? '!rounded-l-xl !rounded-r-none' : '!rounded-xl') : ''}`}
-      style={{ width: cardWidth, paddingRight: shrinks ? 20 + overlap : 20 }}
+      style={{ width: cardWidth, paddingRight: shrinks ? 20 + overlap : flush ? 0 : 20, ...(flush ? { paddingLeft: 0 } : {}) }}
     >
       {/* Title, with the state explorer at the right */}
       <div ref={titleRowRef} className={`relative flex items-center justify-between gap-3 ${slimBanner ? 'hidden' : ''}`}>
@@ -711,7 +723,7 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
                   <Button
                     variant="tertiary"
                     size="small"
-                    className="heatmap-toolbar-button"
+                    className="heatmap-toolbar-button !px-2"
                     icon={<Icon name="expand_more" isPresentational />}
                     iconPosition="end"
                   >
@@ -720,7 +732,11 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
                       {demographicActive ? ` ${demographics.find((d) => d.id === demographicId)?.label}` : ''}
                     </span>
                   </Button>
-                  <MenuPopover placement="bottom start" UNSTABLE_portalContainer={menuContainer}>
+                  <MenuPopover
+                    placement="bottom start"
+                    UNSTABLE_portalContainer={menuContainer}
+                    className="[&_[role=menuitem]]:!text-[12px] [&_[role=menuitem]]:!leading-4"
+                  >
                     <Menu onAction={(key) => chooseDemographic(key as DemographicId)}>
                       {demographics.map((item) => (
                         <MenuOption key={item.id} id={item.id} selected={demographicActive && demographicId === item.id}>
@@ -1016,17 +1032,23 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
 
     {/* Side panel: Coach (opened from the banner) or the detail for a selected data point.
         It floats over the chart's right edge, and the chart card slides over to make room. */}
+    {(() => {
+      const side = (
     <AnimatePresence initial={false}>
       {sideOpen && (
         <motion.aside
           key="side"
           aria-label={coachOpen ? 'Coach' : 'Score detail'}
-          className={`absolute z-30 overflow-hidden bg-[var(--color-white)] ${
-            columnPanel ? 'inset-y-0 rounded-r-xl border-l border-[var(--color-gray-300)]' : '-bottom-2 -top-2 rounded-[14px] border'
+          className={`z-30 overflow-hidden bg-[var(--color-white)] ${
+            portalActive
+              ? 'pointer-events-auto relative h-full shrink-0 border-l border-[var(--color-gray-300)] max-lg:shadow-[-18px_0_44px_-14px_rgba(0,0,0,0.3)] max-sm:!w-full max-sm:border-l-0'
+              : 'absolute'
+          } ${
+            portalActive ? '' : columnPanel ? 'inset-y-0 rounded-r-xl border-l border-[var(--color-gray-300)]' : '-bottom-2 -top-2 rounded-[14px] border'
           } ${
             // Flush with the UI's right edge on narrower screens, so the page margin matches the left; from 1280px there is
             // spare room beside the UI (the description sits at the far right), so the panel moves out over it and covers less of the chart
-            staged ? 'right-0 min-[1280px]:-right-[72px]' : 'right-0'
+            portalActive ? '' : staged ? 'right-0 min-[1280px]:-right-[72px]' : 'right-0'
           } ${
             columnPanel
               ? ''
@@ -1034,10 +1056,10 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
                 ? 'border-[var(--color-gray-400)]'
                 : 'border-[var(--color-gray-300)] shadow-[0_18px_44px_-14px_rgba(0,0,0,0.3)]'
           }`}
-          style={{ maxWidth: '100%' }}
-          initial={{ opacity: 0, x: 48, width: sideWidth }}
+          style={portalActive ? undefined : { maxWidth: '100%' }}
+          initial={{ opacity: 0, x: portalActive && !narrow ? 0 : 48, width: sideWidth }}
           animate={{ opacity: 1, x: 0, width: sideWidth }}
-          exit={{ opacity: 0, x: 48 }}
+          exit={{ opacity: 0, x: portalActive && !narrow ? 0 : 48 }}
           transition={springTransition}
         >
           {coachOpen ? (
@@ -1071,6 +1093,9 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
         </motion.aside>
       )}
     </AnimatePresence>
+      );
+      return portalActive && sidePortal ? createPortal(side, sidePortal) : side;
+    })()}
 
     <ScriptedCursor cursor={cursor} reducedMotion={reducedMotion} />
     </div>

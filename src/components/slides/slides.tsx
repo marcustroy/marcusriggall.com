@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { SLIDE_FONT } from './themes'
 import { CommentsMock, HeatmapMock, InsightMock, InspectorWireframe, QuestionsMock, TableDrawerMock } from './mocks'
 
 export interface Slide {
@@ -13,15 +14,14 @@ export interface Slide {
 /* ------------------------------ Layouts ------------------------------ */
 // Slides are drawn on a 1280 x 720 canvas that the deck scales to fit.
 
-function Title({ children }: { children: ReactNode }) {
-  return <h2 className="text-[60px] font-medium leading-[64px] tracking-[-0.025em] text-primary">{children}</h2>
-}
-
-function Split({ title, children, compact = false }: { title: ReactNode; children: ReactNode; compact?: boolean }) {
+// A small section label, the lead sentence set large, and the detail underneath.
+function Split({ title, children }: { title: ReactNode; children: ReactNode; compact?: boolean }) {
   return (
-    <div className="grid h-full grid-cols-[1fr_1.15fr] items-center gap-20 px-[88px]">
-      <Title>{title}</Title>
-      <div className={compact ? 'text-[22px] leading-[32px] text-secondary' : 'text-[26px] leading-[38px] text-secondary'}>{children}</div>
+    <div className="flex h-full flex-col justify-center px-[88px]" style={{ fontFamily: SLIDE_FONT }}>
+      <p className="text-[18px] font-medium uppercase tracking-[0.08em] text-tertiary">{title}</p>
+      <div className="mt-6 max-w-[1000px] text-[22px] leading-[32px] text-secondary [&>p:first-child]:mb-8 [&>p:first-child]:text-[40px] [&>p:first-child]:font-medium [&>p:first-child]:leading-[50px] [&>p:first-child]:tracking-[-0.02em] [&>p:first-child]:text-primary">
+        {children}
+      </div>
     </div>
   )
 }
@@ -200,7 +200,7 @@ export const slides: Slide[] = [
       'From our customer research we know that when customers use the heatmap, their intent is to build a picture of what is happening and why.',
     ],
     render: () => (
-      <Split title={<>Customer<br />Problem</>}>
+      <Split title="Customer problem">
         <p className="mb-8">
           Customers use the Heatmap to identify areas of opportunity across the organisation, but understanding the reasons behind them requires navigating multiple reports.
         </p>
@@ -280,7 +280,7 @@ export const slides: Slide[] = [
     label: 'Strategic alignment',
     notes: ['– Meeting customers where they and providing the data they need', '– Custom heatmap CSAT of 61%', 'Select demographic in Heatmap CSAT of 33% (3 responses)'],
     render: () => (
-      <Split compact title={<>Strategic<br />alignment</>}>
+      <Split compact title="Strategic alignment">
         <div className="space-y-8">
           <p>
             <Lead>Deliver new, unique and valued workforce insights</Lead>
