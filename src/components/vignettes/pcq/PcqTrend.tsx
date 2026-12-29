@@ -35,8 +35,6 @@ function buildTrend(point: ScoreDetailPoint, latestName: string): Entry[] {
     };
   });
 }
-
-const THRESHOLD = 65;
 const W = 320;
 const H = 224;
 const PLOT = { left: 38, right: 316, top: 12, bottom: 184 };
@@ -135,12 +133,6 @@ export default function PcqTrend({ point, latestName }: { point: ScoreDetailPoin
             </text>
           </g>
         ))}
-        {THRESHOLD >= xRange[0] && THRESHOLD <= xRange[1] && (
-          <line x1={sx(THRESHOLD)} x2={sx(THRESHOLD)} y1={PLOT.top} y2={PLOT.bottom} stroke="var(--color-gray-500)" strokeWidth="1" />
-        )}
-        {THRESHOLD >= yRange[0] && THRESHOLD <= yRange[1] && (
-          <line x1={PLOT.left} x2={PLOT.right} y1={sy(THRESHOLD)} y2={sy(THRESHOLD)} stroke="var(--color-gray-500)" strokeWidth="1" />
-        )}
 
         <polyline fill="none" stroke={LINE_COLOR} strokeWidth="1" points={entries.map((e) => `${sx(e.x)},${sy(e.y)}`).join(' ')} />
         {/* One chevron on each stretch of line, pointing the way the trend moves */}
