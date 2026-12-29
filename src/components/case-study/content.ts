@@ -121,7 +121,6 @@ Success metrics:
     slug: 'performance-culture-quadrant',
     stageId: 'culture-quadrant',
     unstaged: true,
-    hideWriteUp: true,
     uiAbove: true,
     meta: 'Culture Amp, 2026',
     projectName: 'Performance Culture Quadrant',

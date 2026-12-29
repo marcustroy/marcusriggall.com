@@ -27,6 +27,17 @@ export default function SlideDeck({ deck: deckSlug }: { deck: string }) {
   const last = slides.length - 1
   const hasNotes = slides.some((s) => s.notes.length > 0)
 
+  // The page and its footer take the project's tint, so no white shows beneath the slides.
+  useEffect(() => {
+    const previous = [document.documentElement.style.backgroundColor, document.body.style.backgroundColor]
+    document.documentElement.style.backgroundColor = tint
+    document.body.style.backgroundColor = tint
+    return () => {
+      document.documentElement.style.backgroundColor = previous[0]
+      document.body.style.backgroundColor = previous[1]
+    }
+  }, [tint])
+
   // The slide number lives in the URL hash (#4), so a slide can be linked to.
   useEffect(() => {
     const fromHash = () => {
@@ -71,7 +82,7 @@ export default function SlideDeck({ deck: deckSlug }: { deck: string }) {
   const slide = slides[index]
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background">
+    <div className="overflow-x-hidden">
       <div style={{ backgroundColor: tint }}>
         <header className="px-6 lg:px-10 2xl:px-16">
           <SiteHeaderBar onTint />

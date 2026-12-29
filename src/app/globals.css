@@ -685,3 +685,23 @@ a {
     background: #FFFFFF;
   }
 }
+
+/* Case study slides: deep with white text on the light site, light on the dark site. Set per project in slides/themes.ts. */
+.slide-themed {
+  --sl-bg: var(--sl-bg-l);
+  --sl-fg: var(--sl-fg-l);
+  --sl-muted: var(--sl-muted-l);
+  --sl-accent: var(--sl-accent-l);
+  background: var(--sl-bg);
+  color: var(--sl-fg);
+  --primary: var(--sl-fg);
+  --secondary: var(--sl-muted);
+  --tertiary: var(--sl-accent);
+  --border: color-mix(in srgb, var(--sl-fg) 18%, transparent);
+}
+:root[data-theme="dark"] .slide-themed {
+  --sl-bg: var(--sl-bg-d);
+  --sl-fg: var(--sl-fg-d);
+  --sl-muted: var(--sl-muted-d);
+  --sl-accent: var(--sl-accent-d);
+}
