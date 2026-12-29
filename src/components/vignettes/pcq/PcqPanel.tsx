@@ -567,11 +567,11 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
   const narrow = useMediaQuery('(max-width: 1023px)');
   const columnPanel = sideBySide && !narrow;
   // With a portal the page makes room for the panel, so the card itself doesn't shrink.
-  const portalActive = columnPanel && !!sidePortal;
+  const portalActive = sideBySide && !!sidePortal;
   const shrinks = sideOpen && !staged && !(sideBySide && narrow) && !portalActive;
   useEffect(() => {
-    onSideChange?.(portalActive && sideOpen ? sideWidth : 0);
-  }, [onSideChange, portalActive, sideOpen, sideWidth]);
+    onSideChange?.(portalActive && sideOpen && !narrow ? sideWidth : 0);
+  }, [onSideChange, portalActive, sideOpen, sideWidth, narrow]);
   const overlap = columnPanel ? 0 : PANEL_OVERLAP;
   const cardWidth = shrinks ? `calc(100% - ${sideWidth - overlap}px)` : '100%';
   const springTransition = reducedMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 220, damping: 30 };
@@ -1040,7 +1040,9 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
           key="side"
           aria-label={coachOpen ? 'Coach' : 'Score detail'}
           className={`z-30 overflow-hidden bg-[var(--color-white)] ${
-            portalActive ? 'relative h-full shrink-0 border-l border-[var(--color-gray-300)]' : 'absolute'
+            portalActive
+              ? 'pointer-events-auto relative h-full shrink-0 border-l border-[var(--color-gray-300)] max-lg:shadow-[-18px_0_44px_-14px_rgba(0,0,0,0.3)] max-sm:!w-full max-sm:border-l-0'
+              : 'absolute'
           } ${
             portalActive ? '' : columnPanel ? 'inset-y-0 rounded-r-xl border-l border-[var(--color-gray-300)]' : '-bottom-2 -top-2 rounded-[14px] border'
           } ${
@@ -1055,9 +1057,9 @@ export default function PcqPanel({ className = '', stage, showcase = false, side
                 : 'border-[var(--color-gray-300)] shadow-[0_18px_44px_-14px_rgba(0,0,0,0.3)]'
           }`}
           style={portalActive ? undefined : { maxWidth: '100%' }}
-          initial={{ opacity: 0, x: portalActive ? 0 : 48, width: sideWidth }}
+          initial={{ opacity: 0, x: portalActive && !narrow ? 0 : 48, width: sideWidth }}
           animate={{ opacity: 1, x: 0, width: sideWidth }}
-          exit={{ opacity: 0, x: portalActive ? 0 : 48 }}
+          exit={{ opacity: 0, x: portalActive && !narrow ? 0 : 48 }}
           transition={springTransition}
         >
           {coachOpen ? (

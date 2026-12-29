@@ -122,7 +122,7 @@ export default function PcqReportPage() {
   const [sideWidth, setSideWidth] = useState(0);
 
   return (
-    <div className="kaizen-scope flex w-full overflow-hidden rounded-xl border border-[var(--color-gray-300)] bg-[var(--color-white)]" style={{ color: INK }}>
+    <div className="kaizen-scope relative flex w-full overflow-hidden rounded-xl border border-[var(--color-gray-300)] bg-[var(--color-white)]" style={{ color: INK }}>
       <NavRail />
       <div className="min-w-0 flex-1 px-4 pb-6 pt-6 sm:px-6">
         <Heading tag="h2" variant="heading-2">
@@ -150,10 +150,10 @@ export default function PcqReportPage() {
         <PcqPanel sideBySide flush sidePortal={sideEl} onSideChange={setSideWidth} />
       </div>
       <div
-        className="hidden shrink-0 overflow-hidden transition-[width] duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none lg:block"
+        className="shrink-0 overflow-hidden transition-[width] duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none max-lg:pointer-events-none max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:!w-full"
         style={{ width: sideWidth }}
       >
-        <div ref={setSideEl} className="h-full w-max" />
+        <div ref={setSideEl} className="h-full w-max max-lg:ml-auto max-sm:w-full" />
       </div>
     </div>
   );
